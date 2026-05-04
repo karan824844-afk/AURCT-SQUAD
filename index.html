@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShelterWatch · Tamil Nadu Live Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ─── CSS Variables ── */
+:root {
+  --bg: #0a0f1e;
+  --surface: #111827;
+  --surface2: #1a2438;
+  --border: rgba(99,179,237,0.18);
+  --border2: rgba(255,255,255,0.06);
+  --accent: #3b82f6;
+  --accent2: #06b6d4;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --amber: #f59e0b;
+  --font: 'Space Grotesk', 'Noto Sans Tamil', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --display: 'Bebas Neue', sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:var(--font); min-height:100vh; overflow-x:hidden; }
+
+/* ─── Animations ── */
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+@keyframes pulse2 { 0%,100%{opacity:1} 50%{opacity:0.3} }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+@keyframes cardIn { from{opacity:0;transform:translateY(24px) scale(0.97)} to{opacity:1;transform:none} }
+@keyframes gridScroll { 0%{background-position:0 0} 100%{background-position:40px 40px} }
+@keyframes orbFloat { 0%,100%{transform:translate(0,0)} 50%{transform:translate(20px,-20px)} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes ripple { 0%{transform:scale(0.8);opacity:1} 100%{transform:scale(2.4);opacity:0} }
+@keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+@keyframes scan { 0%{top:0} 100%{top:100%} }
+@keyframes glow { 0%,100%{box-shadow:0 0 12px rgba(245,158,11,0.3)} 50%{box-shadow:0 0 28px rgba(245,158,11,0.7)} }
+@keyframes logSlide { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+/* ─── LOGIN PAGE ── */
+#login-page {
+  position:fixed; inset:0; z-index:9999;
+  background:var(--bg);
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+}
+#login-page.hidden { display:none; }
+.login-grid {
+  position:absolute; inset:0; z-index:0;
+  background-image: linear-gradient(rgba(59,130,246,0.06) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(59,130,246,0.06) 1px, transparent 1px);
+  background-size:40px 40px;
+  animation:gridScroll 20s linear infinite;
+}
+.login-orb { position:absolute; border-radius:50%; filter:blur(80px); pointer-events:none; }
+.orb-1 { width:400px;height:400px;background:rgba(59,130,246,0.12);top:-100px;left:-100px;animation:orbFloat 8s ease-in-out infinite; }
+.orb-2 { width:300px;height:300px;background:rgba(6,182,212,0.1);bottom:-80px;right:-80px;animation:orbFloat 10s ease-in-out infinite reverse; }
+.orb-3 { width:200px;height:200px;background:rgba(239,68,68,0.07);top:50%;left:60%;animation:orbFloat 6s ease-in-out infinite; }
+.login-card {
+  position:relative; z-index:1;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:20px; padding:36px 40px;
+  width:460px; max-width:95vw;
+  box-shadow:0 32px 80px rgba(0,0,0,0.5);
+  animation:cardIn 0.5s cubic-bezier(0.16,1,0.3,1) both;
+  max-height:92vh; overflow-y:auto;
+}
+.login-card::-webkit-scrollbar { width:4px; }
+.login-card::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+.login-logo { display:flex;align-items:center;gap:12px;margin-bottom:28px; }
+.login-logo-icon { width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 8px 24px rgba(59,130,246,0.3); }
+.login-logo-text { font-size:22px;font-weight:700;letter-spacing:-0.5px; }
+.login-logo-sub { font-size:12px;color:var(--text2);font-family:var(--mono);margin-top:2px; }
+.login-title { font-size:18px;font-weight:700;margin-bottom:6px; }
+.login-sub { font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.5; }
+.role-tabs { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px; }
+.role-tab { padding:11px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);font-size:12px;font-weight:600;text-align:center;transition:all 0.18s; }
+.role-tab:hover { border-color:var(--accent);color:var(--text); }
+.role-tab.active { background:rgba(59,130,246,0.15);border-color:var(--accent);color:var(--accent); }
+.role-tab#role-admin.active { background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.5);color:var(--danger); }
+.role-icon { font-size:18px;display:block;margin-bottom:4px; }
+.admin-cred-hint { background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:16px; }
+.admin-cred-title { font-size:10px;color:var(--danger);font-family:var(--mono);font-weight:600;letter-spacing:1px;margin-bottom:8px; }
+.admin-cred-grid { display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px; }
+.cred-label { color:var(--text3);font-family:var(--mono); }
+.cred-val { color:var(--text);font-weight:700;font-family:var(--mono);cursor:pointer; }
+.click-hint { font-size:10px;color:var(--accent); }
+.login-field { margin-bottom:14px; }
+.login-label { font-size:11px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;display:block; }
+.login-input { width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:14px;outline:none;transition:border-color 0.2s,box-shadow 0.2s; }
+.login-input:focus { border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.15); }
+.login-input::placeholder { color:var(--text3); }
+.loc-mode-tabs { display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px; }
+.loc-mode-tab { padding:8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s; }
+.loc-mode-tab.active { border-color:var(--accent);background:rgba(59,130,246,0.15);color:var(--accent); }
+.loc-detect-btn { width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text2);font-family:var(--font);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:all 0.2s; }
+.loc-detect-btn:hover { border-color:var(--accent);color:var(--text); }
+.loc-result-text { margin-top:6px;font-size:11px;color:var(--text3);font-family:var(--mono); }
+.district-search { width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:border-color 0.2s;margin-bottom:10px; }
+.district-search:focus { border-color:var(--accent); }
+.district-search::placeholder { color:var(--text3); }
+.district-grid { display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:200px;overflow-y:auto; }
+.district-grid::-webkit-scrollbar { width:4px; }
+.district-grid::-webkit-scrollbar-thumb { background:var(--border);border-radius:4px; }
+.district-pill { padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);cursor:pointer;transition:all 0.15s;text-align:left; }
+.district-pill:hover { border-color:var(--accent2);background:rgba(6,182,212,0.08); }
+.district-pill.selected { border-color:var(--accent2);background:rgba(6,182,212,0.15); }
+.district-pill-en { font-size:12px;font-weight:600;color:var(--text); }
+.district-pill-ta { font-size:11px;color:var(--text3);font-family:'Noto Sans Tamil',sans-serif;margin-top:1px; }
+.district-pill-risk { font-size:10px;font-family:var(--mono);margin-top:3px; }
+.selected-district-label { font-size:12px;color:var(--success);font-family:var(--mono); }
+.login-error { background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--danger);margin-bottom:14px;display:none;font-family:var(--mono); }
+.login-error.show { display:block; }
+.login-btn { width:100%;padding:13px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;transition:opacity 0.2s,transform 0.1s;letter-spacing:0.2px; }
+.login-btn:hover { opacity:0.9; }
+.login-btn:active { transform:scale(0.99); }
+.login-btn.admin-login { background:var(--danger); }
+.login-skip-hint { text-align:center;font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:10px; }
+.login-status-bar { position:relative;z-index:1;margin-top:20px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text3);font-family:var(--mono); }
+.status-ping { width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 1.5s infinite; }
+
+/* ─── MAIN APP HEADER ── */
+header {
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:0 20px;height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:1000;flex-shrink:0;
+  position:relative;overflow:hidden;
+}
+header::after { content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--amber),transparent);animation:glow 3s ease-in-out infinite; }
+.logo { display:flex;align-items:center;gap:10px; }
+.logo-icon { width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:16px; }
+.logo-mark { font-family:var(--display);font-size:20px;letter-spacing:2px;color:var(--amber);text-shadow:0 0 16px rgba(245,158,11,0.4); }
+.logo-sub { font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:1.5px; }
+.header-right { display:flex;align-items:center;gap:8px; }
+.lang-toggle { display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:20px;overflow:hidden; }
+.lang-btn { padding:4px 12px;font-size:11px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:var(--font);transition:all 0.2s; }
+.lang-btn.active { background:var(--accent);color:#fff;border-radius:20px; }
+.user-badge { display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:11px;color:var(--text2);font-family:var(--mono);cursor:pointer;transition:all 0.15s; }
+.user-badge:hover { border-color:var(--danger);color:var(--danger); }
+.user-role-dot { width:6px;height:6px;border-radius:50%; }
+.admin-btn { display:flex;align-items:center;gap:6px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;color:var(--danger);font-family:var(--mono);cursor:pointer;transition:all 0.2s; }
+.admin-btn:hover { background:rgba(239,68,68,0.2);border-color:var(--danger); }
+.live-badge { display:flex;align-items:center;gap:5px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:20px;padding:3px 10px;font-size:10px;font-weight:600;color:var(--success);font-family:var(--mono); }
+.live-dot { width:5px;height:5px;border-radius:50%;background:var(--success);animation:pulse 1.5s infinite; }
+.time-display { font-family:var(--mono);font-size:12px;color:var(--text3); }
+
+/* ─── Ticker ── */
+.ticker-bar { height:26px;background:#080d1a;border-bottom:1px solid var(--border2);display:flex;align-items:center;overflow:hidden;flex-shrink:0; }
+.ticker-label { background:var(--amber);color:#000;font-family:var(--mono);font-size:9px;font-weight:600;padding:0 10px;height:100%;display:flex;align-items:center;letter-spacing:1.5px;white-space:nowrap;flex-shrink:0; }
+.ticker-track { display:flex;overflow:hidden;flex:1; }
+.ticker-inner { display:flex;align-items:center;gap:40px;white-space:nowrap;font-family:var(--mono);font-size:10px;color:var(--text2);animation:ticker 28s linear infinite;padding-left:20px; }
+.ticker-inner span { color:var(--amber); }
+
+/* ─── District Banner ── */
+.district-banner { background:linear-gradient(90deg,rgba(59,130,246,0.15),rgba(6,182,212,0.08));border-bottom:1px solid var(--border);padding:6px 20px;display:none;align-items:center;justify-content:space-between;font-size:12px;flex-shrink:0; }
+.district-banner.show { display:flex; }
+.district-banner-left { display:flex;align-items:center;gap:14px; }
+.district-name-big { font-size:15px;font-weight:700;color:var(--accent2); }
+.district-stats-row { display:flex;gap:14px; }
+.district-stat { font-size:10px;color:var(--text2);font-family:var(--mono); }
+.district-stat span { color:var(--text);font-weight:600; }
+.district-weather { font-size:10px;color:var(--text3);display:flex;align-items:center;gap:6px; }
+.banner-label { font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:1px; }
+
+/* ─── Critical Alert Strip ── */
+.critical-strip { display:none;background:rgba(239,68,68,0.12);border-bottom:1px solid rgba(239,68,68,0.4);padding:6px 20px;font-family:var(--mono);font-size:11px;color:var(--danger);animation:glow 1s ease-in-out infinite;flex-shrink:0; }
+.critical-strip.show { display:block; }
+
+/* ─── App layout ── */
+.app { display:grid;grid-template-columns:300px 1fr 260px;height:calc(100vh - 52px - 26px); }
+/* adjust when district banner shown */
+.district-banner.show ~ .app, .district-banner.show + .critical-strip + .app { /* compensated via flex */ }
+
+/* ─── LEFT SIDEBAR ── */
+.sidebar { background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column; }
+.sidebar::-webkit-scrollbar { width:3px; }
+.sidebar::-webkit-scrollbar-thumb { background:var(--border);border-radius:2px; }
+.sidebar-section { padding:14px 16px;border-bottom:1px solid var(--border); }
+.section-title { font-size:9px;font-weight:600;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px; }
+
+/* Stats */
+.stats-row { display:grid;grid-template-columns:1fr 1fr;gap:6px; }
+.stat-card { background:var(--surface2);border-radius:var(--radius-sm);padding:10px;border:1px solid var(--border); }
+.stat-val { font-size:20px;font-weight:700;font-family:var(--mono); }
+.stat-label { font-size:10px;color:var(--text2);margin-top:2px; }
+.val-safe { color:var(--success); }
+.val-warn { color:var(--warning); }
+.val-danger { color:var(--danger); }
+
+/* Nearest Banner */
+.nearest-banner { background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:8px;display:none; }
+.nearest-banner.show { display:block; }
+.nearest-title { font-size:9px;color:var(--accent);font-family:var(--mono);font-weight:600;margin-bottom:3px; }
+.nearest-name { font-size:12px;font-weight:600; }
+.nearest-dist { font-size:10px;color:var(--text2);margin-top:2px; }
+.loc-quick-btn { padding:8px;border-radius:8px;font-family:var(--font);font-weight:600;font-size:11px;cursor:pointer;border:none;transition:all 0.15s; }
+.loc-quick-btn.blue { background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:var(--accent); }
+.loc-quick-btn.cyan { background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.3);color:var(--accent2); }
+.loc-quick-btn:hover { opacity:0.8; }
+
+/* Shelter Cards */
+.shelter-card { background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);padding:10px;margin-bottom:7px;cursor:pointer;transition:border-color 0.2s,transform 0.15s;position:relative;overflow:hidden; }
+.shelter-card::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--success);transition:background 0.2s; }
+.shelter-card.sc-full::before { background:var(--danger); }
+.shelter-card.sc-warn::before { background:var(--warning); }
+.shelter-card:hover { border-color:var(--accent);transform:translateX(2px); }
+.shelter-card.active { border-color:var(--accent2); }
+.shelter-name { font-size:11px;font-weight:600;line-height:1.3;padding-right:2px; }
+.shelter-meta { display:flex;align-items:center;gap:6px;margin-top:5px; }
+.shelter-badge { font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;font-family:var(--mono); }
+.badge-open { background:rgba(16,185,129,0.15);color:var(--success);border:1px solid rgba(16,185,129,0.3); }
+.badge-full { background:rgba(239,68,68,0.15);color:var(--danger);border:1px solid rgba(239,68,68,0.3); }
+.badge-warn { background:rgba(245,158,11,0.15);color:var(--warning);border:1px solid rgba(245,158,11,0.3); }
+.shelter-capacity { font-size:10px;color:var(--text2);font-family:var(--mono); }
+.capacity-bar { height:2px;background:var(--surface);border-radius:1px;margin-top:6px;overflow:hidden; }
+.capacity-fill { height:100%;border-radius:1px;transition:width 0.5s; }
+.sc-occupants { font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:4px; }
+
+/* Ripple */
+.ripple-wrap { position:relative;display:inline-flex;align-items:center;justify-content:center;margin-right:3px; }
+.ripple-dot { width:7px;height:7px;border-radius:50%;background:var(--success); }
+.ripple-dot.danger { background:var(--danger); }
+.ripple-ring { position:absolute;width:7px;height:7px;border-radius:50%;border:2px solid var(--success);animation:ripple 1.5s ease-out infinite; }
+.ripple-ring.danger { border-color:var(--danger); }
+
+/* Station Cards */
+.station-card { background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);padding:10px;margin-bottom:7px; }
+.station-name { font-size:11px;font-weight:600; }
+.station-row { display:flex;align-items:center;justify-content:space-between;margin-top:6px; }
+.water-level-num { font-size:20px;font-weight:700;font-family:var(--mono); }
+.status-chip { font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;font-family:var(--mono);margin-top:3px;display:inline-block; }
+.chip-normal { background:rgba(16,185,129,0.15);color:var(--success); }
+.chip-danger { background:rgba(239,68,68,0.15);color:var(--danger); }
+
+/* Contact */
+.contact-label { font-size:10px;color:var(--text3);font-family:var(--mono); }
+.contact-row { display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(255,255,255,0.02);border:1px solid var(--border2);border-radius:3px;margin-bottom:4px; }
+.contact-name { font-size:10px;color:var(--text2); }
+.contact-num { font-family:var(--mono);font-size:11px;color:var(--amber);font-weight:500; }
+
+/* District Info */
+.district-info-card { background:linear-gradient(135deg,rgba(59,130,246,0.12),rgba(6,182,212,0.08));border:1px solid rgba(59,130,246,0.3);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px; }
+.district-info-name { font-size:13px;font-weight:700;color:var(--accent2); }
+.district-info-grid { display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px; }
+.district-info-item { font-size:10px;color:var(--text3); }
+.district-info-item span { color:var(--text2);font-weight:600;display:block;font-size:11px; }
+
+/* ─── MAP CENTER ── */
+.map-container { position:relative;overflow:hidden; }
+#map { width:100%;height:100%; }
+.map-controls { position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:6px;z-index:400; }
+.map-ctrl-btn { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;font-size:11px;font-weight:600;color:var(--text);cursor:pointer;font-family:var(--font);transition:all 0.15s;white-space:nowrap; }
+.map-ctrl-btn:hover { border-color:var(--accent);color:var(--accent); }
+.map-ctrl-btn.active { background:rgba(59,130,246,0.15);border-color:var(--accent);color:var(--accent); }
+.map-legend { position:absolute;bottom:16px;left:14px;background:rgba(5,8,15,0.92);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;z-index:400; }
+.legend-title { font-size:9px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px; }
+.legend-item { display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text2);margin-bottom:3px; }
+.legend-dot { width:8px;height:8px;border-radius:50%; }
+.map-scan { position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(245,158,11,0.25),transparent);pointer-events:none;z-index:399;animation:scan 5s linear infinite; }
+
+/* ─── CHAT PANEL (over map) ── */
+.chat-panel { position:absolute;bottom:16px;right:16px;width:340px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,0.5);z-index:500;max-height:460px;transition:max-height 0.3s ease; }
+.chat-panel.collapsed { max-height:48px; }
+.chat-header { display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;border-radius:var(--radius) var(--radius) 0 0;user-select:none;background:linear-gradient(90deg,rgba(59,130,246,0.08),rgba(6,182,212,0.05)); }
+.chat-title { font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px; }
+.ai-badge { font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-family:var(--mono);letter-spacing:0.5px; }
+.chat-toggle { color:var(--text2);font-size:14px; }
+.chat-body { flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;min-height:160px; }
+.chat-body::-webkit-scrollbar { width:3px; }
+.chat-body::-webkit-scrollbar-thumb { background:var(--border);border-radius:2px; }
+.chat-msg { padding:7px 10px;border-radius:var(--radius-sm);font-size:11px;line-height:1.5;max-width:90%;animation:fadeIn 0.2s ease; }
+.msg-bot { background:var(--surface2);color:var(--text);border:1px solid var(--border);align-self:flex-start; }
+.msg-user { background:rgba(59,130,246,0.2);color:var(--accent);border:1px solid rgba(59,130,246,0.3);align-self:flex-end; }
+.msg-bot.ai-thinking { background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.2); }
+.chat-input-row { display:flex;align-items:center;gap:5px;padding:7px 9px;border-top:1px solid var(--border); }
+.chat-text-input { flex:1;padding:7px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;color:var(--text);font-family:var(--font);font-size:11px;outline:none;transition:border-color 0.2s; }
+.chat-text-input:focus { border-color:var(--accent); }
+.chat-text-input::placeholder { color:var(--text3); }
+.chat-send-btn { width:28px;height:28px;border-radius:50%;background:var(--accent);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0; }
+.chat-send-btn:hover { background:var(--accent2);transform:scale(1.05); }
+.chat-send-btn:disabled { opacity:0.5;cursor:not-allowed;transform:none; }
+.quick-options { padding:7px 9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px; }
+.quick-btn { font-size:9px;padding:3px 8px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);transition:all 0.15s; }
+.quick-btn:hover { border-color:var(--accent);color:var(--accent); }
+.typing { display:flex;gap:3px;align-items:center;padding:7px 10px; }
+.typing span { width:4px;height:4px;background:var(--text3);border-radius:50%;animation:bounce 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay:0.2s; }
+.typing span:nth-child(3) { animation-delay:0.4s; }
+
+/* ─── RIGHT PANEL (Flood Telemetry) ── */
+.right-panel { background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden; }
+.rp-section { padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0; }
+.rp-title { font-size:9px;font-weight:600;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:9px; }
+
+/* Flood hero */
+.flood-hero { padding:14px;border-bottom:1px solid var(--border);position:relative;overflow:hidden;flex-shrink:0; }
+.flood-hero::before { content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(245,158,11,0.06) 0%,transparent 70%);pointer-events:none; }
+.fh-label { font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px; }
+.fh-status { font-family:var(--display);font-size:36px;letter-spacing:2px;line-height:1;margin-bottom:10px; }
+.fh-status.st-flood { color:var(--danger);text-shadow:0 0 24px rgba(239,68,68,0.5); }
+.fh-status.st-normal { color:var(--success);text-shadow:0 0 16px rgba(16,185,129,0.4); }
+.fh-status.st-warning { color:var(--amber);text-shadow:0 0 16px rgba(245,158,11,0.4); }
+.fh-grid { display:grid;grid-template-columns:1fr 1fr;gap:5px; }
+.fh-item { background:rgba(255,255,255,0.03);border:1px solid var(--border2);border-radius:4px;padding:7px 9px; }
+.fh-item-label { font-size:8px;color:var(--text3);font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px; }
+.fh-item-val { font-family:var(--mono);font-size:14px;font-weight:500; }
+.fh-item-val.ok { color:var(--success); }
+.fh-item-val.bad { color:var(--danger); }
+.fh-item-val.warn { color:var(--amber); }
+.fh-item-val.blue { color:var(--cyan); }
+
+/* Telemetry booleans */
+.bool-row { display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border2); }
+.bool-row:last-child { border-bottom:none; }
+.bool-label { font-size:11px;color:var(--text2); }
+.bool-chip { font-family:var(--mono);font-size:9px;font-weight:600;padding:2px 8px;border-radius:3px;letter-spacing:1px; }
+.chip-true { background:rgba(16,185,129,0.15);color:var(--success);border:1px solid rgba(16,185,129,0.3); }
+.chip-false { background:rgba(74,85,104,0.2);color:var(--text3);border:1px solid var(--border2); }
+.chip-crit { background:rgba(239,68,68,0.15);color:var(--danger);border:1px solid rgba(239,68,68,0.3); }
+
+/* Water meter */
+.meter-track { width:100%;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden; }
+.meter-fill { height:100%;border-radius:3px;transition:width 0.8s ease; }
+
+/* Capacity bars */
+.cap-bar-label { display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-bottom:3px; }
+.cap-bar-wrap { margin-bottom:8px; }
+
+/* Sync bar */
+.sync-bar-wrap { padding:7px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0; }
+.sync-label { font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:1px;white-space:nowrap; }
+.sync-track { flex:1;height:2px;background:rgba(255,255,255,0.06);border-radius:1px;overflow:hidden; }
+.sync-fill { height:100%;background:var(--amber);border-radius:1px;transition:width 1s linear; }
+.sync-time { font-family:var(--mono);font-size:9px;color:var(--text3);white-space:nowrap; }
+.sync-badge { font-family:var(--mono);font-size:9px;color:var(--text3);padding:2px 7px;border:1px solid var(--border2);border-radius:3px;white-space:nowrap; }
+.sync-badge.syncing { color:var(--amber);border-color:rgba(245,158,11,0.3);animation:pulse2 0.8s infinite; }
+
+/* Event log */
+.event-log { flex:1;overflow-y:auto;padding:8px 14px; }
+.event-log::-webkit-scrollbar { width:3px; }
+.event-log::-webkit-scrollbar-thumb { background:var(--border);border-radius:2px; }
+.log-entry { display:flex;gap:7px;padding:5px 0;border-bottom:1px solid var(--border2);animation:logSlide 0.25s ease; }
+.log-entry:last-child { border-bottom:none; }
+.log-dot { width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:3px; }
+.log-msg { color:var(--text2);line-height:1.4;font-size:11px; }
+.log-time { font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px; }
+
+/* ─── MODALS ── */
+.alert-overlay { display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);align-items:center;justify-content:center; }
+.alert-overlay.open { display:flex; }
+.alert-modal { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.6);animation:slideUp 0.22s ease; }
+.alert-modal-header { display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border); }
+.alert-modal-title { font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px; }
+.alert-title-badge { font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;background:rgba(239,68,68,0.15);color:var(--danger);font-family:var(--mono); }
+.modal-close { width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all 0.15s; }
+.modal-close:hover { border-color:var(--danger);color:var(--danger); }
+.alert-modal-body { padding:18px; }
+.auth-gate { display:flex;flex-direction:column;gap:12px; }
+.auth-hint { background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;color:var(--text2);font-family:var(--mono); }
+.field-label { font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px; }
+.field-input { width:100%;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:border-color 0.2s; }
+.field-input:focus { border-color:var(--accent); }
+.auth-error { font-size:11px;color:var(--danger);font-family:var(--mono);display:none; }
+.auth-error.show { display:block; }
+.composer { display:none;flex-direction:column;gap:14px; }
+.composer.show { display:flex; }
+.alert-type-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:7px; }
+.alert-type-btn { padding:9px 7px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);font-size:11px;font-weight:600;text-align:center;transition:all 0.15s; }
+.alert-type-btn:hover { border-color:var(--accent);color:var(--accent); }
+.alert-type-btn.selected { background:rgba(59,130,246,0.15);border-color:var(--accent);color:var(--accent); }
+.alert-type-btn.type-danger.selected { background:rgba(239,68,68,0.15);border-color:var(--danger);color:var(--danger); }
+.alert-type-btn.type-warning.selected { background:rgba(245,158,11,0.15);border-color:var(--warning);color:var(--warning); }
+.alert-type-icon { font-size:16px;display:block;margin-bottom:3px; }
+.recipient-grid { display:grid;grid-template-columns:1fr 1fr;gap:7px; }
+.recipient-chip { display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all 0.15s;font-size:11px;color:var(--text2);user-select:none; }
+.recipient-chip:hover { border-color:var(--accent2);color:var(--text); }
+.recipient-chip.checked { background:rgba(6,182,212,0.1);border-color:var(--accent2);color:var(--text); }
+.recipient-check { width:13px;height:13px;border-radius:3px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0; }
+.recipient-chip.checked .recipient-check { background:var(--accent2);border-color:var(--accent2);color:#000; }
+.recipient-count { font-size:9px;color:var(--text3);font-family:var(--mono);margin-left:auto; }
+.template-row { display:flex;gap:5px;flex-wrap:wrap; }
+.tpl-btn { font-size:10px;padding:3px 9px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-family:var(--font);transition:all 0.15s; }
+.tpl-btn:hover { border-color:var(--accent2);color:var(--accent2); }
+.msg-textarea { width:100%;padding:9px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:12px;outline:none;resize:vertical;min-height:80px;line-height:1.5;transition:border-color 0.2s; }
+.msg-textarea:focus { border-color:var(--accent); }
+.msg-footer { display:flex;align-items:center;justify-content:space-between; }
+.char-count { font-size:10px;color:var(--text3);font-family:var(--mono); }
+.char-count.warn { color:var(--warning); }
+.char-count.over { color:var(--danger); }
+.preview-label { font-size:9px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px; }
+.preview-box { background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;font-size:11px;color:var(--text2);line-height:1.5;font-family:var(--mono);white-space:pre-wrap; }
+.divider { height:1px;background:var(--border);margin:3px 0; }
+.send-btn { width:100%;padding:11px;border-radius:var(--radius-sm);background:var(--danger);border:none;color:#fff;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity 0.2s; }
+.send-btn:hover { opacity:0.9; }
+.send-btn:disabled { opacity:0.5;cursor:not-allowed; }
+.send-btn.info { background:var(--accent); }
+.alert-log { margin-top:3px; }
+.log-item { display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:11px; }
+.log-item:last-child { border-bottom:none; }
+.log-status-sent { color:var(--success);font-family:var(--mono);font-size:9px; }
+.log-status-fail { color:var(--danger);font-family:var(--mono);font-size:9px; }
+
+/* Location modal */
+.loc-modal-overlay { display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);align-items:center;justify-content:center; }
+.loc-modal { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:480px;max-width:95vw;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,0.6);animation:slideUp 0.22s ease; }
+.loc-modal-header { display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);flex-shrink:0; }
+.loc-modal-body { padding:14px 18px;overflow-y:auto;flex:1; }
+.cloc-tab { padding:8px 6px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--font);font-size:10px;font-weight:600;cursor:pointer;transition:all 0.15s; }
+.cloc-tab.active { border-color:var(--accent);background:rgba(59,130,246,0.15);color:var(--accent); }
+.info-box { background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius-sm);padding:9px 11px;font-size:12px;color:var(--text2);line-height:1.6; }
+.action-btn { width:100%;padding:10px;border-radius:var(--radius-sm);border:none;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity 0.2s,transform 0.1s; }
+.action-btn:hover { opacity:0.9; }
+.action-btn:active { transform:scale(0.99); }
+.action-btn.primary { background:var(--accent);color:#fff; }
+.action-btn.secondary { background:var(--accent2);color:#000; }
+.action-btn.warning { background:var(--warning);color:#000; }
+.action-btn:disabled { opacity:0.5;cursor:not-allowed; }
+
+/* Tamil Mode */
+body.tamil-mode .ta-text { display:block !important; }
+body.tamil-mode .en-text { display:none !important; }
+
+/* Leaflet popup dark */
+.leaflet-popup-content-wrapper,.leaflet-popup-tip { background:#0c1220 !important;border:1px solid rgba(255,200,50,0.2) !important;color:#f0f4ff !important;box-shadow:0 8px 32px rgba(0,0,0,0.6) !important;border-radius:6px !important;padding:0 !important; }
+.leaflet-popup-content { margin:0 !important; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════ LOGIN PAGE -->
+<div id="login-page">
+  <div class="login-grid"></div>
+  <div class="login-orb orb-1"></div>
+  <div class="login-orb orb-2"></div>
+  <div class="login-orb orb-3"></div>
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🛡</div>
+      <div>
+        <div class="login-logo-text">ShelterWatch</div>
+        <div class="login-logo-sub">Tamil Nadu Live Monitor</div>
+      </div>
+    </div>
+    <div class="login-title">Sign in to continue</div>
+    <div class="login-sub">Real-time flood shelter monitoring with live Firebase data, AI assistant & emergency broadcast.</div>
+    <div class="role-tabs">
+      <div class="role-tab active" id="role-public" onclick="selectRole('public')"><span class="role-icon">👤</span>Public User</div>
+      <div class="role-tab" id="role-admin" onclick="selectRole('admin')"><span class="role-icon">🔐</span>Admin / Officer</div>
+    </div>
+    <div id="public-fields">
+      <div class="login-field">
+        <label class="login-label">Full Name</label>
+        <input class="login-input" type="text" id="pub-name" placeholder="e.g. Ramesh Kumar" autocomplete="off"/>
+      </div>
+      <div class="login-field">
+        <label class="login-label">Mobile Number</label>
+        <input class="login-input" type="tel" id="pub-phone" placeholder="+91 98765 43210"/>
+      </div>
+    </div>
+    <div id="admin-fields" style="display:none;">
+      <div class="admin-cred-hint">
+        <div class="admin-cred-title">🔐 DEMO ADMIN CREDENTIALS</div>
+        <div class="admin-cred-grid">
+          <span class="cred-label">User ID</span>
+          <span class="cred-val" onclick="document.getElementById('adm-user').value='admin'">admin <span class="click-hint">↖ click</span></span>
+          <span class="cred-label">Password</span>
+          <span class="cred-val" onclick="document.getElementById('adm-pass').value='shelter2024'">shelter2024 <span class="click-hint">↖ click</span></span>
+        </div>
+      </div>
+      <div class="login-field">
+        <label class="login-label">Username</label>
+        <input class="login-input" type="text" id="adm-user" placeholder="admin" autocomplete="off"/>
+      </div>
+      <div class="login-field">
+        <label class="login-label">Password</label>
+        <input class="login-input" type="password" id="adm-pass" placeholder="••••••••"/>
+      </div>
+    </div>
+    <div class="login-field" id="location-field">
+      <label class="login-label">Your Location <span style="color:var(--text3);font-size:10px;">(optional)</span></label>
+      <div class="loc-mode-tabs">
+        <button type="button" id="login-loc-auto-tab" class="loc-mode-tab active" onclick="switchLoginLocMode('auto')">📡 Auto GPS</button>
+        <button type="button" id="login-loc-manual-tab" class="loc-mode-tab" onclick="switchLoginLocMode('manual')">🗺 Choose District</button>
+      </div>
+      <div id="login-loc-auto">
+        <button type="button" id="loc-btn" onclick="requestLoginLocation()" class="loc-detect-btn">
+          <span style="font-size:15px;">📍</span>
+          <span id="loc-btn-text">Allow location — finds nearest shelter &amp; district</span>
+          <span id="loc-status-icon" style="margin-left:auto;font-size:13px;"></span>
+        </button>
+        <div id="loc-result" class="loc-result-text" style="display:none;"></div>
+      </div>
+      <div id="login-loc-manual" style="display:none;">
+        <input type="text" id="login-district-search" class="district-search" placeholder="Search district... e.g. Chennai, Madurai" oninput="filterLoginDistricts(this.value)"/>
+        <div class="district-grid" id="login-district-grid"></div>
+        <div id="login-selected-district" class="selected-district-label" style="display:none;"></div>
+      </div>
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Enter Dashboard →</button>
+    <div class="login-skip-hint">Location is optional — set it inside the dashboard anytime</div>
+  </div>
+  <div class="login-status-bar">
+    <div class="status-ping"></div>
+    Firebase live · Tamil Nadu · Auto-refresh every 5s
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════ MAIN APP -->
+<div id="main-app" style="display:none;flex-direction:column;height:100vh;">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🛡</div>
+      <div>
+        <div class="logo-mark">SHELTERWATCH</div>
+        <div class="logo-sub" id="header-district-sub">TAMIL NADU · LIVE MONITOR</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="time-display" id="clock">--:--:--</div>
+      <div class="lang-toggle">
+        <button class="lang-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" id="lang-ta" onclick="setLang('ta')">தமிழ்</button>
+      </div>
+      <div class="user-badge" id="user-badge" onclick="doLogout()" title="Click to log out">
+        <div class="user-role-dot" id="user-role-dot"></div>
+        <span id="user-badge-label">—</span> · Logout
+      </div>
+      <button class="admin-btn" id="admin-alert-btn" onclick="openAlertPanel()" style="display:none;">📡 BROADCAST</button>
+      <div class="sync-badge" id="sync-badge">SYNCED</div>
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    </div>
+  </header>
+
+  <!-- Ticker -->
+  <div class="ticker-bar">
+    <div class="ticker-label">LIVE FEED</div>
+    <div class="ticker-track">
+      <div class="ticker-inner" id="ticker-inner">
+        <span>⚠</span> Flood monitoring active &nbsp;·&nbsp; <span>🏠</span> Shelters online — Tirunelveli &nbsp;·&nbsp; <span>📡</span> Firebase connected · Tamil Nadu Disaster Response &nbsp;·&nbsp; <span>☎</span> Flood helpline: 1077 (Toll Free) &nbsp;·&nbsp; <span>🚨</span> All residents in low-lying areas: Stay alert &nbsp;·&nbsp; <span>⚠</span> Flood monitoring active &nbsp;·&nbsp; <span>🏠</span> Shelters online — Tirunelveli &nbsp;·&nbsp; <span>📡</span> Firebase connected · Tamil Nadu Disaster Response &nbsp;·&nbsp; <span>☎</span> Flood helpline: 1077 (Toll Free) &nbsp;·&nbsp; <span>🚨</span> All residents in low-lying areas: Stay alert
+      </div>
+    </div>
+  </div>
+
+  <!-- District Banner -->
+  <div class="district-banner" id="district-banner">
+    <div class="district-banner-left">
+      <div>
+        <div class="banner-label en-text">YOUR DISTRICT</div>
+        <div class="banner-label ta-text" style="display:none;">உங்கள் மாவட்டம்</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="district-name-big en-text" id="banner-district-en">—</div>
+          <div class="district-name-big ta-text" id="banner-district-ta" style="display:none;">—</div>
+        </div>
+      </div>
+      <div class="district-stats-row">
+        <div class="district-stat en-text">Shelters: <span id="bn-shelters">—</span></div>
+        <div class="district-stat en-text">Population: <span id="bn-pop">—</span></div>
+        <div class="district-stat en-text">Area: <span id="bn-area">—</span></div>
+        <div class="district-stat en-text">Taluks: <span id="bn-taluks">—</span></div>
+      </div>
+    </div>
+    <div class="district-weather" id="district-weather-info"></div>
+  </div>
+
+  <!-- Critical Alert Strip -->
+  <div class="critical-strip" id="critical-strip">⚠ CRITICAL FLOOD CONDITION DETECTED — EVACUATE IMMEDIATELY · Call 1077</div>
+
+  <!-- Alert Modal -->
+  <div class="alert-overlay" id="alert-overlay" onclick="handleOverlayClick(event)">
+    <div class="alert-modal">
+      <div class="alert-modal-header">
+        <div class="alert-modal-title">📡 Broadcast Alert <span class="alert-title-badge">ADMIN</span></div>
+        <button class="modal-close" onclick="closeAlertPanel()">✕</button>
+      </div>
+      <div class="alert-modal-body">
+        <div class="auth-gate" id="auth-gate">
+          <div class="auth-hint">🔐 Admin credentials required<br><span style="color:var(--text3)">Demo: admin / shelter2024</span></div>
+          <div><div class="field-label">Username</div><input class="field-input" type="text" id="auth-user" placeholder="admin" autocomplete="off"/></div>
+          <div><div class="field-label">Password</div><input class="field-input" type="password" id="auth-pass" placeholder="••••••••"/></div>
+          <div class="auth-error" id="auth-error">⚠ Invalid credentials.</div>
+          <button class="send-btn info" onclick="doAuth()">Authenticate →</button>
+        </div>
+        <div class="composer" id="composer">
+          <div>
+            <div class="field-label">Alert Type</div>
+            <div class="alert-type-grid">
+              <button class="alert-type-btn type-danger selected" id="type-evacuation" onclick="selectType('evacuation')"><span class="alert-type-icon">🚨</span>Evacuation</button>
+              <button class="alert-type-btn type-warning" id="type-flood" onclick="selectType('flood')"><span class="alert-type-icon">🌊</span>Flood Warning</button>
+              <button class="alert-type-btn" id="type-shelter" onclick="selectType('shelter')"><span class="alert-type-icon">🏠</span>Shelter Update</button>
+              <button class="alert-type-btn" id="type-relief" onclick="selectType('relief')"><span class="alert-type-icon">🚁</span>Relief Ops</button>
+              <button class="alert-type-btn" id="type-road" onclick="selectType('road')"><span class="alert-type-icon">🚧</span>Road Closure</button>
+              <button class="alert-type-btn" id="type-allclear" onclick="selectType('allclear')"><span class="alert-type-icon">✅</span>All Clear</button>
+            </div>
+          </div>
+          <div>
+            <div class="field-label">Recipients</div>
+            <div class="recipient-grid">
+              <div class="recipient-chip checked" id="chip-registered" onclick="toggleChip('registered')"><div class="recipient-check">✓</div>Registered Evacuees<span class="recipient-count">2,847</span></div>
+              <div class="recipient-chip checked" id="chip-volunteers" onclick="toggleChip('volunteers')"><div class="recipient-check">✓</div>Volunteers<span class="recipient-count">312</span></div>
+              <div class="recipient-chip" id="chip-responders" onclick="toggleChip('responders')"><div class="recipient-check"></div>First Responders<span class="recipient-count">89</span></div>
+              <div class="recipient-chip" id="chip-media" onclick="toggleChip('media')"><div class="recipient-check"></div>Media Contacts<span class="recipient-count">24</span></div>
+            </div>
+            <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:5px;" id="recipient-total">Total: 3,159 recipients</div>
+          </div>
+          <div>
+            <div class="field-label">Quick Templates</div>
+            <div class="template-row">
+              <button class="tpl-btn" onclick="applyTemplate('evac')">🚨 Evacuation</button>
+              <button class="tpl-btn" onclick="applyTemplate('shelter_open')">🏠 Shelter Open</button>
+              <button class="tpl-btn" onclick="applyTemplate('water_danger')">💧 Water Warning</button>
+              <button class="tpl-btn" onclick="applyTemplate('relief')">🚁 Relief</button>
+              <button class="tpl-btn" onclick="applyTemplate('allclear')">✅ All Clear</button>
+            </div>
+          </div>
+          <div>
+            <div class="field-label">Message</div>
+            <textarea class="msg-textarea" id="msg-body" maxlength="320" oninput="updateCharCount()" placeholder="Type alert message..."></textarea>
+            <div class="msg-footer">
+              <div style="font-size:10px;color:var(--text3)">SMS: 160 chars/segment</div>
+              <div class="char-count" id="char-count">0 / 320</div>
+            </div>
+          </div>
+          <div><div class="preview-label">SMS Preview</div><div class="preview-box" id="sms-preview">[TN DISTRICT]\n\nType message above.</div></div>
+          <button class="send-btn" id="send-btn" onclick="sendAlert()"><span id="send-btn-txt">📡 Send Broadcast Alert</span></button>
+          <div class="divider"></div>
+          <div><div class="field-label">Broadcast Log</div><div class="alert-log" id="alert-log"><div style="font-size:11px;color:var(--text3);text-align:center;padding:10px 0;">No alerts sent this session.</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Location Modal -->
+  <div id="loc-change-overlay" class="loc-modal-overlay" onclick="handleLocOverlayClick(event)">
+    <div class="loc-modal">
+      <div class="loc-modal-header">
+        <div style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px;">📍 <span class="en-text">Set Your Location</span><span class="ta-text" style="display:none;">இருப்பிடம் அமை</span></div>
+        <button class="modal-close" onclick="closeChangeLocModal()">✕</button>
+      </div>
+      <div class="loc-modal-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px;">
+          <button id="cloc-tab-gps" onclick="switchLocTab('gps')" class="cloc-tab active">📡 GPS Auto</button>
+          <button id="cloc-tab-district" onclick="switchLocTab('district')" class="cloc-tab">📋 Pick District</button>
+          <button id="cloc-tab-map" onclick="switchLocTab('map')" class="cloc-tab">🗺 Tap Map</button>
+        </div>
+        <div id="cloc-pane-gps">
+          <div class="info-box" style="margin-bottom:10px;"><span class="en-text">Click below to detect your GPS position automatically.</span></div>
+          <button onclick="requestGpsAndApply()" id="gps-apply-btn" class="action-btn primary"><span id="gps-apply-icon">📡</span><span class="en-text">Detect My Location via GPS</span></button>
+          <div id="gps-result-display" style="margin-top:9px;font-size:11px;color:var(--success);font-family:var(--mono);display:none;"></div>
+        </div>
+        <div id="cloc-pane-district" style="display:none;">
+          <input type="text" id="cloc-district-search" class="district-search" placeholder="Search district..." oninput="filterClocDistricts(this.value)"/>
+          <div id="cloc-district-grid" class="district-grid" style="max-height:260px;overflow-y:auto;"></div>
+          <div id="cloc-selected-display" style="margin-top:9px;padding:9px 11px;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.3);border-radius:var(--radius-sm);display:none;">
+            <div style="font-size:9px;color:var(--accent2);font-family:var(--mono);margin-bottom:3px;">SELECTED</div>
+            <div id="cloc-selected-name" style="font-size:13px;font-weight:700;color:var(--text);"></div>
+            <div id="cloc-selected-ta" style="font-size:11px;color:var(--text3);font-family:'Noto Sans Tamil',sans-serif;margin-top:2px;"></div>
+          </div>
+          <button onclick="applyClocDistrict()" id="cloc-apply-district-btn" disabled class="action-btn secondary" style="margin-top:10px;opacity:0.5;">Apply This District →</button>
+        </div>
+        <div id="cloc-pane-map" style="display:none;">
+          <div class="info-box" style="margin-bottom:9px;">📌 Click anywhere on the main map to pin your location. Close this, then click the map.</div>
+          <button onclick="enableMapClickMode()" id="map-click-enable-btn" class="action-btn warning">🗺 Activate Map-Click Mode</button>
+          <div id="map-click-hint" style="margin-top:9px;font-size:10px;color:var(--text3);font-family:var(--mono);display:none;">✅ Active — click anywhere on the map!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Grid -->
+  <div class="app" id="app-grid">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="sidebar">
+
+      <!-- District Info -->
+      <div class="sidebar-section" id="district-section" style="display:none;">
+        <div class="section-title en-text">Your District</div>
+        <div class="district-info-card">
+          <div class="district-info-name en-text" id="dc-name-en">—</div>
+          <div class="district-info-name ta-text" id="dc-name-ta" style="display:none;">—</div>
+          <div class="district-info-grid" id="dc-grid"></div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="sidebar-section">
+        <div class="section-title en-text">Overview</div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-val val-safe" id="stat-open">—</div><div class="stat-label en-text">Open Shelters</div></div>
+          <div class="stat-card"><div class="stat-val val-safe" id="stat-avail">—</div><div class="stat-label en-text">Avail. Beds</div></div>
+          <div class="stat-card"><div class="stat-val val-warn" id="stat-occupied">—</div><div class="stat-label en-text">Occupied</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-total" style="color:var(--text2)">—</div><div class="stat-label en-text">Total Cap.</div></div>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="sidebar-section">
+        <div class="section-title en-text">Your Location</div>
+        <div class="nearest-banner" id="nearest-banner">
+          <div class="nearest-title en-text">⚡ NEAREST SHELTER</div>
+          <div class="nearest-name" id="nearest-name">Finding...</div>
+          <div class="nearest-dist" id="nearest-dist"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button onclick="locateUser()" class="loc-quick-btn blue">📍 Auto GPS</button>
+          <button onclick="openChangeLocModal()" class="loc-quick-btn cyan">🗺 Change District</button>
+        </div>
+      </div>
+
+      <!-- Shelters -->
+      <div class="sidebar-section">
+        <div class="section-title en-text">Shelters</div>
+        <div id="shelter-list"><div style="font-size:11px;color:var(--text3);padding:8px 0;">Loading...</div></div>
+      </div>
+
+      <!-- Emergency Contacts -->
+      <div class="sidebar-section">
+        <div class="section-title en-text">Emergency</div>
+        <div class="contact-row"><span class="contact-name">Flood Control Room</span><span class="contact-num">1077</span></div>
+        <div class="contact-row" style="margin-top:4px;"><span class="contact-name" id="contact-collector-name">Tirunelveli Collector</span><span class="contact-num" id="contact-collector-phone">0462-2577777</span></div>
+        <div class="contact-row" style="margin-top:4px;"><span class="contact-name">Fire / Ambulance</span><span class="contact-num">101 / 108</span></div>
+      </div>
+    </div>
+
+    <!-- MAP CENTER -->
+    <div class="map-container">
+      <div class="map-scan"></div>
+      <div id="map"></div>
+      <div class="map-controls">
+        <button class="map-ctrl-btn active" id="btn-shelters" onclick="toggleLayer('shelters')">🏠 Shelters</button>
+      </div>
+      <div class="map-legend">
+        <div class="legend-title en-text">Legend</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#10b981;"></div>Open Shelter</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ef4444;"></div>Full / Closed</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;"></div>Near Full</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#a855f7;"></div>Your Location</div>
+      </div>
+      <!-- AI Chatbot -->
+      <div class="chat-panel" id="chat-panel">
+        <div class="chat-header" onclick="toggleChat()">
+          <div class="chat-title">🤖 <span class="en-text">AI Shelter Assistant</span><span class="ta-text" style="display:none;">AI உதவியாளர்</span><span class="ai-badge">AI</span></div>
+          <span class="chat-toggle" id="chat-toggle-icon">▼</span>
+        </div>
+        <div class="chat-body" id="chat-body">
+          <div class="chat-msg msg-bot">👋 Hello! I'm your <strong>AI-powered</strong> shelter assistant with live Firebase data. Ask me anything about shelters, flood status, or emergencies!</div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" class="chat-text-input" placeholder="Ask me anything..." onkeydown="handleChatKey(event)"/>
+          <button class="chat-send-btn" onclick="sendChatMessage()" id="chat-send-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+          </button>
+        </div>
+        <div class="quick-options">
+          <button class="quick-btn" onclick="handleQuick('location')">📍 My Location</button>
+          <button class="quick-btn" onclick="handleQuick('nearest')">🏠 Nearest</button>
+          <button class="quick-btn" onclick="handleQuick('available')">🛏 Beds</button>
+          <button class="quick-btn" onclick="handleQuick('water')">💧 Water</button>
+          <button class="quick-btn" onclick="handleQuick('contact')">📞 Emergency</button>
+          <button class="quick-btn" onclick="handleQuick('district')">🗺 District</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL — Flood Telemetry + Event Log -->
+    <div class="right-panel">
+
+      <!-- Flood Status Hero -->
+      <div class="flood-hero">
+        <div class="fh-label">Flood Status</div>
+        <div class="fh-status st-normal" id="fh-status">NORMAL</div>
+        <div class="fh-grid">
+          <div class="fh-item"><div class="fh-item-label">Water Level</div><div class="fh-item-val blue" id="fh-water">— cm</div></div>
+          <div class="fh-item"><div class="fh-item-label">Rise Rate</div><div class="fh-item-val" id="fh-rise">—</div></div>
+          <div class="fh-item"><div class="fh-item-label">Time to Flood</div><div class="fh-item-val" id="fh-time">—</div></div>
+          <div class="fh-item"><div class="fh-item-label">Critical</div><div class="fh-item-val" id="fh-critical">—</div></div>
+        </div>
+      </div>
+
+      <!-- Telemetry Booleans -->
+      <div class="rp-section">
+        <div class="rp-title">Live Telemetry</div>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:4px;"><span>WATER LEVEL</span><span id="wl-label">0 cm</span></div>
+          <div class="meter-track"><div class="meter-fill" id="wl-meter" style="width:0%;background:var(--accent2);"></div></div>
+        </div>
+        <div class="bool-row"><span class="bool-label">Rain Active</span><span class="bool-chip chip-false" id="bool-rain">NONE</span></div>
+        <div class="bool-row"><span class="bool-label">Float Status</span><span class="bool-chip chip-false" id="bool-float">NORMAL</span></div>
+        <div class="bool-row"><span class="bool-label">Critical State</span><span class="bool-chip chip-false" id="bool-critical">SAFE</span></div>
+        <div class="bool-row"><span class="bool-label">Rise Rate</span><span class="bool-chip" id="bool-rise" style="background:transparent;border:1px solid rgba(6,182,212,0.3);color:var(--accent2);font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:3px;">0 cm/hr</span></div>
+      </div>
+
+      <!-- Shelter Capacity Breakdown -->
+      <div class="rp-section">
+        <div class="rp-title">Shelter Capacity</div>
+        <div id="capacity-breakdown"></div>
+      </div>
+
+      <!-- Event Log -->
+      <div style="padding:8px 14px 4px;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;flex-shrink:0;">Event Log</div>
+      <div class="event-log" id="event-log">
+        <div class="log-entry"><div class="log-dot" style="background:var(--accent2)"></div><div><div class="log-msg">System initializing...</div><div class="log-time" id="init-time">--:--</div></div></div>
+      </div>
+
+      <!-- Sync Progress Bar -->
+      <div class="sync-bar-wrap">
+        <div class="sync-label">NEXT SYNC</div>
+        <div class="sync-track"><div class="sync-fill" id="sync-fill" style="width:100%;"></div></div>
+        <div class="sync-time" id="last-update">--:--:--</div>
+      </div>
+    </div>
+
+  </div><!-- end app grid -->
+</div><!-- end main-app -->
+
+<script>
+// ════════════════════════════════════════════════════ DATA & STATE
+const DB_URL = 'https://shelter-monitor-99757-default-rtdb.asia-southeast1.firebasedatabase.app';
+const REFRESH_MS = 5000;
+
+const TN_DISTRICTS = {
+  'Ariyalur':{ ta:'அரியலூர்',lat:11.14,lng:79.08,pop:'754,894',area:'1,949 km²',taluks:5,collector:'0435-2220000',flood_risk:'medium',rivers:['Kollidam'] },
+  'Chengalpattu':{ ta:'செங்கல்பட்டு',lat:12.69,lng:79.97,pop:'2,556,244',area:'2,944 km²',taluks:8,collector:'044-27452299',flood_risk:'medium',rivers:['Palar'] },
+  'Chennai':{ ta:'சென்னை',lat:13.08,lng:80.27,pop:'7,088,000',area:'426 km²',taluks:3,collector:'044-25362900',flood_risk:'high',rivers:['Cooum','Adyar'] },
+  'Coimbatore':{ ta:'கோயம்புத்தூர்',lat:11.00,lng:76.95,pop:'3,458,045',area:'3,676 km²',taluks:12,collector:'0422-2300761',flood_risk:'low',rivers:['Noyyal'] },
+  'Cuddalore':{ ta:'கடலூர்',lat:11.75,lng:79.75,pop:'2,605,914',area:'3,703 km²',taluks:7,collector:'04142-290001',flood_risk:'high',rivers:['Pennaiyar','Vellar'] },
+  'Dharmapuri':{ ta:'தர்மபுரி',lat:12.12,lng:78.15,pop:'1,506,843',area:'4,497 km²',taluks:7,collector:'04342-260261',flood_risk:'low',rivers:['Thenpennai'] },
+  'Dindigul':{ ta:'திண்டுக்கல்',lat:10.36,lng:77.98,pop:'2,159,775',area:'6,267 km²',taluks:10,collector:'0451-2427190',flood_risk:'medium',rivers:['Kodaganar'] },
+  'Erode':{ ta:'ஈரோடு',lat:11.34,lng:77.72,pop:'2,251,744',area:'5,716 km²',taluks:8,collector:'0424-2225259',flood_risk:'medium',rivers:['Cauvery','Bhavani'] },
+  'Kallakurichi':{ ta:'கள்ளக்குறிச்சி',lat:11.73,lng:78.96,pop:'1,423,034',area:'3,540 km²',taluks:7,collector:'04151-222254',flood_risk:'medium',rivers:['Gomukhi'] },
+  'Kancheepuram':{ ta:'காஞ்சிபுரம்',lat:12.83,lng:79.70,pop:'1,166,401',area:'4,432 km²',taluks:5,collector:'044-27223233',flood_risk:'medium',rivers:['Palar'] },
+  'Kanyakumari':{ ta:'கன்னியாகுமரி',lat:8.09,lng:77.55,pop:'1,870,374',area:'1,684 km²',taluks:5,collector:'04652-276100',flood_risk:'high',rivers:['Thamirabarani'] },
+  'Karur':{ ta:'கரூர்',lat:10.96,lng:78.08,pop:'1,064,493',area:'2,895 km²',taluks:5,collector:'04324-262200',flood_risk:'medium',rivers:['Cauvery'] },
+  'Krishnagiri':{ ta:'கிருஷ்ணகிரி',lat:12.52,lng:78.21,pop:'1,879,809',area:'5,143 km²',taluks:8,collector:'04343-230295',flood_risk:'low',rivers:['Thenpennai'] },
+  'Madurai':{ ta:'மதுரை',lat:9.93,lng:78.12,pop:'3,038,252',area:'3,741 km²',taluks:7,collector:'0452-2340000',flood_risk:'medium',rivers:['Vaigai'] },
+  'Mayiladuthurai':{ ta:'மயிலாடுதுறை',lat:11.10,lng:79.65,pop:'918,356',area:'1,709 km²',taluks:5,collector:'04364-220001',flood_risk:'high',rivers:['Cauvery'] },
+  'Nagapattinam':{ ta:'நாகப்பட்டினம்',lat:10.76,lng:79.84,pop:'1,616,450',area:'2,715 km²',taluks:6,collector:'04365-255001',flood_risk:'very high',rivers:['Cauvery','Vettar'] },
+  'Namakkal':{ ta:'நாமக்கல்',lat:11.22,lng:78.17,pop:'1,726,601',area:'3,363 km²',taluks:6,collector:'04286-220100',flood_risk:'low',rivers:['Cauvery'] },
+  'Nilgiris':{ ta:'நீலகிரி',lat:11.41,lng:76.72,pop:'735,394',area:'2,549 km²',taluks:6,collector:'0423-2443600',flood_risk:'low',rivers:['Bhavani'] },
+  'Perambalur':{ ta:'பெரம்பலூர்',lat:11.23,lng:78.87,pop:'565,223',area:'1,752 km²',taluks:3,collector:'04328-222027',flood_risk:'medium',rivers:['Vellar'] },
+  'Pudukkottai':{ ta:'புதுக்கோட்டை',lat:10.38,lng:78.82,pop:'1,618,345',area:'4,663 km²',taluks:9,collector:'04322-220035',flood_risk:'medium',rivers:['Vellar','Amaravathi'] },
+  'Ramanathapuram':{ ta:'ராமநாதபுரம்',lat:9.37,lng:78.83,pop:'1,353,445',area:'4,123 km²',taluks:11,collector:'04567-220040',flood_risk:'medium',rivers:['Vaigai'] },
+  'Ranipet':{ ta:'ராணிப்பேட்டை',lat:12.92,lng:79.33,pop:'1,210,277',area:'2,323 km²',taluks:5,collector:'04172-259900',flood_risk:'medium',rivers:['Palar'] },
+  'Salem':{ ta:'சேலம்',lat:11.66,lng:78.15,pop:'3,482,056',area:'5,245 km²',taluks:10,collector:'0427-2244040',flood_risk:'medium',rivers:['Cauvery'] },
+  'Sivaganga':{ ta:'சிவகங்கை',lat:9.85,lng:78.48,pop:'1,339,101',area:'4,189 km²',taluks:6,collector:'04575-241200',flood_risk:'low',rivers:['Vaigai'] },
+  'Tenkasi':{ ta:'தென்காசி',lat:8.96,lng:77.31,pop:'1,407,627',area:'3,629 km²',taluks:7,collector:'04633-281500',flood_risk:'high',rivers:['Tamiraparani'] },
+  'Thanjavur':{ ta:'தஞ்சாவூர்',lat:10.79,lng:79.14,pop:'2,405,890',area:'3,396 km²',taluks:9,collector:'04362-230021',flood_risk:'high',rivers:['Cauvery'] },
+  'Theni':{ ta:'தேனி',lat:10.01,lng:77.48,pop:'1,243,654',area:'3,242 km²',taluks:6,collector:'04546-250022',flood_risk:'medium',rivers:['Vaigai','Suruliyar'] },
+  'Thoothukudi':{ ta:'தூத்துக்குடி',lat:8.81,lng:78.15,pop:'1,750,176',area:'4,621 km²',taluks:7,collector:'0461-2323400',flood_risk:'medium',rivers:['Thamirabarani'] },
+  'Tiruchirappalli':{ ta:'திருச்சிராப்பள்ளி',lat:10.80,lng:78.69,pop:'2,722,290',area:'4,404 km²',taluks:10,collector:'0431-2415030',flood_risk:'high',rivers:['Cauvery','Kollidam'] },
+  'Tirunelveli':{ ta:'திருநெல்வேலி',lat:8.73,lng:77.70,pop:'3,077,233',area:'6,823 km²',taluks:12,collector:'0462-2577777',flood_risk:'high',rivers:['Thamirabarani'] },
+  'Tirupathur':{ ta:'திருப்பத்தூர்',lat:12.49,lng:78.56,pop:'1,111,812',area:'2,166 km²',taluks:5,collector:'04179-224855',flood_risk:'low',rivers:['Thenpennai'] },
+  'Tiruppur':{ ta:'திருப்பூர்',lat:11.11,lng:77.34,pop:'2,479,052',area:'5,193 km²',taluks:10,collector:'0421-2200001',flood_risk:'medium',rivers:['Noyyal'] },
+  'Tiruvallur':{ ta:'திருவள்ளூர்',lat:13.14,lng:79.91,pop:'3,728,104',area:'3,421 km²',taluks:10,collector:'044-27662003',flood_risk:'high',rivers:['Cooum','Koratalai'] },
+  'Tiruvannamalai':{ ta:'திருவண்ணாமலை',lat:12.23,lng:79.07,pop:'2,464,875',area:'6,191 km²',taluks:11,collector:'04175-232282',flood_risk:'medium',rivers:['Pennaiyar'] },
+  'Tiruvarur':{ ta:'திருவாரூர்',lat:10.77,lng:79.64,pop:'1,264,277',area:'2,165 km²',taluks:6,collector:'04366-222005',flood_risk:'very high',rivers:['Cauvery'] },
+  'Vellore':{ ta:'வேலூர்',lat:12.91,lng:79.13,pop:'1,614,242',area:'2,791 km²',taluks:5,collector:'0416-2221340',flood_risk:'medium',rivers:['Palar'] },
+  'Viluppuram':{ ta:'விழுப்புரம்',lat:11.93,lng:79.49,pop:'3,458,873',area:'7,194 km²',taluks:9,collector:'04146-222300',flood_risk:'high',rivers:['Ponnaiyar','Gadilam'] },
+  'Virudhunagar':{ ta:'விருதுநகர்',lat:9.58,lng:77.96,pop:'1,942,288',area:'4,283 km²',taluks:10,collector:'04562-243277',flood_risk:'medium',rivers:['Vaigai'] }
+};
+const FLOOD_RISK_LABELS = {
+  'very high':{ en:'Very High Risk',ta:'மிக அதிக ஆபத்து',color:'#ef4444' },
+  'high':{ en:'High Risk',ta:'அதிக ஆபத்து',color:'#f59e0b' },
+  'medium':{ en:'Moderate Risk',ta:'மிதமான ஆபத்து',color:'#3b82f6' },
+  'low':{ en:'Low Risk',ta:'குறைந்த ஆபத்து',color:'#10b981' }
+};
+
+// App state
+let sheltersData = {}, floodData = {};
+let mapInstance = null, shelterMarkers = {}, userMarker = null;
+let userLocation = null, currentDistrict = null, currentUser = null;
+let currentRole = 'public', loginLocation = null, loginSelectedDistrict = null;
+let isAuthenticated = false, selectedType = 'evacuation';
+let alertLogEntries = [], chatHistory = [], isChatLoading = false;
+let clocSelectedDistrict = null, mapClickModeActive = false;
+let layers = { shelters: true };
+let chatCollapsed = false;
+let prevFirebaseData = null, refreshTimer = null, logEntries = [], initDone = false;
+const RECIPIENT_COUNTS = { registered:2847,volunteers:312,responders:89,media:24 };
+const checkedChips = new Set(['registered','volunteers']);
+
+// ════════════════════════════════════════════════════ CLOCK
+function updateClock() {
+  const t = new Date().toLocaleTimeString('en-IN',{hour12:false});
+  const el = document.getElementById('clock');
+  if (el) el.textContent = t;
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ════════════════════════════════════════════════════ LANG
+function setLang(lang) {
+  document.getElementById('lang-en').classList.toggle('active', lang==='en');
+  document.getElementById('lang-ta').classList.toggle('active', lang==='ta');
+  document.body.classList.toggle('tamil-mode', lang==='ta');
+}
+
+// ════════════════════════════════════════════════════ MAP
+function initMap() {
+  mapInstance = L.map('map', { center:[10.7,78.5], zoom:8, zoomControl:true, attributionControl:false });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20}).addTo(mapInstance);
+}
+
+function shelterColor(s) {
+  if (s.status !== 'open') return '#ef4444';
+  const pct = s.capacity > 0 ? s.available/s.capacity : 0;
+  if (pct <= 0) return '#ef4444';
+  if (pct < 0.3) return '#f59e0b';
+  return '#10b981';
+}
+
+function makeShelterIcon(s) {
+  const color = shelterColor(s);
+  const occ = s.current_count || 0;
+  const svg = `<svg width="34" height="44" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg">
+    <path d="M17 0C7.611 0 0 7.611 0 17c0 11 17 27 17 27s17-16 17-27C34 7.611 26.389 0 17 0z" fill="${color}" opacity="0.9"/>
+    <circle cx="17" cy="17" r="9" fill="rgba(0,0,0,0.3)"/>
+    <text x="17" y="21" text-anchor="middle" fill="white" font-size="11" font-family="sans-serif">🏠</text>
+    ${occ>0?`<circle cx="26" cy="7" r="6" fill="#ef4444" stroke="#05080f" stroke-width="1.5"/><text x="26" y="11" text-anchor="middle" fill="white" font-size="7" font-weight="700" font-family="sans-serif">${occ}</text>`:''}
+  </svg>`;
+  return L.divIcon({ html:svg, iconSize:[34,44], iconAnchor:[17,44], popupAnchor:[0,-44], className:'' });
+}
+
+function createUserIcon() {
+  const svg = `<svg width="26" height="26" viewBox="0 0 26 26" xmlns="http://www.w3.org/2000/svg"><circle cx="13" cy="13" r="13" fill="#a855f7" opacity="0.3"/><circle cx="13" cy="13" r="8" fill="#a855f7"/><circle cx="13" cy="13" r="4" fill="white"/></svg>`;
+  return L.divIcon({ html:svg, iconSize:[26,26], iconAnchor:[13,13], className:'' });
+}
+
+function upsertShelterMarker(id, s) {
+  const icon = makeShelterIcon(s);
+  const pct = s.capacity > 0 ? Math.round(((s.capacity-s.available)/s.capacity)*100) : 0;
+  const popup = `<div style="font-family:'Space Grotesk',sans-serif;min-width:210px;background:#0c1220;color:#f0f4ff;border-radius:6px;padding:0;">
+    <div style="padding:9px 11px;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div style="font-size:12px;font-weight:700;line-height:1.3;">${s.name}</div>
+    </div>
+    <div style="padding:9px 11px;display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+      <div style="text-align:center;background:rgba(255,255,255,0.04);border-radius:4px;padding:6px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:18px;color:${shelterColor(s)};">${s.available}</div>
+        <div style="font-size:9px;color:#4a5568;letter-spacing:1px;">AVAILABLE</div>
+      </div>
+      <div style="text-align:center;background:rgba(255,255,255,0.04);border-radius:4px;padding:6px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:18px;color:#8892a4;">${s.capacity}</div>
+        <div style="font-size:9px;color:#4a5568;letter-spacing:1px;">CAPACITY</div>
+      </div>
+    </div>
+    <div style="padding:0 11px 9px;">
+      <div style="height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;">
+        <div style="width:${pct}%;height:100%;background:${shelterColor(s)};border-radius:2px;"></div>
+      </div>
+      <div style="font-size:9px;color:#8892a4;margin-top:4px;font-family:'IBM Plex Mono',monospace;">${pct}% occupied · ${s.current_count||0} inside</div>
+    </div>
+  </div>`;
+
+  if (shelterMarkers[id]) {
+    shelterMarkers[id].setIcon(icon);
+    shelterMarkers[id].setPopupContent(popup);
+  } else {
+    const m = L.marker([s.lat, s.lng], { icon }).addTo(mapInstance).bindPopup(popup, { maxWidth:240, className:'dark-popup' });
+    shelterMarkers[id] = m;
+  }
+  if (!layers.shelters) mapInstance.removeLayer(shelterMarkers[id]);
+}
+
+function toggleLayer(type) {
+  layers[type] = !layers[type];
+  if (type === 'shelters') Object.values(shelterMarkers).forEach(m => layers.shelters ? m.addTo(mapInstance) : mapInstance.removeLayer(m));
+  document.getElementById('btn-'+type).classList.toggle('active', layers[type]);
+}
+
+function focusShelter(id, s) {
+  document.querySelectorAll('.shelter-card').forEach(c => c.classList.remove('active'));
+  const card = document.getElementById('sc-'+id);
+  if (card) { card.classList.add('active'); card.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+  mapInstance.setView([s.lat, s.lng], 15);
+  shelterMarkers[id]?.openPopup();
+}
+
+// ════════════════════════════════════════════════════ FIREBASE FETCH
+function ts() { return new Date().toLocaleTimeString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit'}); }
+
+function addEventLog(msg, color='#8892a4') {
+  logEntries.unshift({ msg, color, time: ts() });
+  if (logEntries.length > 30) logEntries.pop();
+  renderEventLog();
+}
+
+function renderEventLog() {
+  const el = document.getElementById('event-log');
+  if (!el) return;
+  el.innerHTML = logEntries.map(e => `
+    <div class="log-entry">
+      <div class="log-dot" style="background:${e.color}"></div>
+      <div style="flex:1;"><div class="log-msg">${e.msg}</div><div class="log-time">${e.time}</div></div>
+    </div>`).join('');
+}
+
+function detectChanges(newData, oldData) {
+  if (!oldData) return;
+  const nf = newData.flood||{}, of = oldData.flood||{};
+  if (nf.status !== of.status) addEventLog(`Flood status: <b>${of.status}</b> → <b style="color:${nf.status==='FLOOD'?'#ef4444':'#10b981'}">${nf.status}</b>`, nf.status==='FLOOD'?'#ef4444':'#10b981');
+  if (nf.water_level_cm !== of.water_level_cm) addEventLog(`Water level: <b>${of.water_level_cm} cm</b> → <b>${nf.water_level_cm} cm</b>`, nf.water_level_cm > (of.water_level_cm||0) ? '#f59e0b' : '#06b6d4');
+  if (nf.critical !== of.critical) addEventLog(nf.critical ? '⚠ <b>CRITICAL STATE TRIGGERED</b>' : 'Critical state cleared', nf.critical?'#ef4444':'#10b981');
+  if (nf.rain !== of.rain) addEventLog(`Rain: <b>${nf.rain?'Started':'Stopped'}</b>`, '#8892a4');
+  const ns = newData.shelters||{}, os = oldData.shelters||{};
+  Object.entries(ns).forEach(([id,s]) => {
+    const old = os[id];
+    if (!old) { addEventLog(`Shelter added: <b>${s.name.split('-')[0].trim()}</b>`, '#06b6d4'); return; }
+    if (s.available !== old.available) {
+      const diff = s.available - old.available;
+      addEventLog(`${s.name.split('-')[0].trim()}: beds <b>${diff>0?'+'+diff:diff}</b> (→ ${s.available}/${s.capacity})`, diff>0?'#10b981':'#f59e0b');
+    }
+    if (s.status !== old.status) addEventLog(`${s.name.split('-')[0].trim()}: status → <b>${s.status}</b>`, s.status==='open'?'#10b981':'#ef4444');
+  });
+}
+
+function renderFlood(flood) {
+  if (!flood) return;
+  floodData = flood;
+  const s = (flood.status||'NORMAL').toUpperCase();
+  const el = document.getElementById('fh-status');
+  el.textContent = s;
+  el.className = 'fh-status ' + (s==='FLOOD'?'st-flood':s==='WARNING'?'st-warning':'st-normal');
+
+  const wl = flood.water_level_cm || 0;
+  document.getElementById('fh-water').textContent = `${wl} cm`;
+  document.getElementById('fh-water').className = 'fh-item-val ' + (wl>80?'bad':wl>40?'warn':'blue');
+
+  const rr = flood.rise_rate || 0;
+  document.getElementById('fh-rise').textContent = `${rr} cm/hr`;
+  document.getElementById('fh-rise').className = 'fh-item-val ' + (rr>5?'bad':rr>0?'warn':'ok');
+
+  const ft = flood.flood_time_sec;
+  const ftStr = ft>=9999?'— safe':ft>3600?`${Math.round(ft/3600)}h`:ft>60?`${Math.round(ft/60)}m`:`${ft}s`;
+  document.getElementById('fh-time').textContent = ftStr;
+  document.getElementById('fh-time').className = 'fh-item-val ' + (ft<600?'bad':ft<3600?'warn':'ok');
+
+  const crit = flood.critical===true;
+  document.getElementById('fh-critical').textContent = crit?'YES':'NO';
+  document.getElementById('fh-critical').className = 'fh-item-val ' + (crit?'bad':'ok');
+
+  // Critical strip
+  document.getElementById('critical-strip').classList.toggle('show', crit);
+
+  // Telemetry
+  const wlPct = Math.min(100,(wl/150)*100);
+  document.getElementById('wl-meter').style.width = wlPct + '%';
+  document.getElementById('wl-meter').style.background = wlPct>70?'var(--danger)':wlPct>40?'var(--amber)':'var(--accent2)';
+  document.getElementById('wl-label').textContent = `${wl} cm`;
+
+  const setChip = (id, val, trueLabel, falseLabel, danger) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = val ? trueLabel : falseLabel;
+    el.className = 'bool-chip ' + (val ? (danger?'chip-crit':'chip-true') : 'chip-false');
+  };
+  setChip('bool-rain', flood.rain, 'ACTIVE', 'NONE', false);
+  setChip('bool-float', flood.float_status, 'TRIGGERED', 'NORMAL', false);
+  setChip('bool-critical', crit, '⚠ CRITICAL', 'SAFE', true);
+  const riseEl = document.getElementById('bool-rise');
+  if (riseEl) riseEl.textContent = `${rr} cm/hr`;
+
+  // Update ticker with flood status
+  const ticker = document.getElementById('ticker-inner');
+  if (ticker && s !== 'NORMAL') ticker.style.color = 'var(--danger)';
+  else if (ticker) ticker.style.color = '';
+}
+
+function renderShelters(shelters) {
+  if (!shelters) return;
+  sheltersData = shelters;
+  const entries = Object.entries(shelters);
+  const totalAvail = entries.reduce((a,[,s])=>a+(s.available||0),0);
+  const totalCap   = entries.reduce((a,[,s])=>a+(s.capacity||0),0);
+  const totalOcc   = entries.reduce((a,[,s])=>a+(s.current_count||0),0);
+  const openCount  = entries.filter(([,s])=>s.status==='open').length;
+
+  document.getElementById('stat-open').textContent = openCount;
+  document.getElementById('stat-avail').textContent = totalAvail;
+  document.getElementById('stat-occupied').textContent = totalOcc;
+  document.getElementById('stat-total').textContent = totalCap;
+
+  // Sidebar cards
+  const list = document.getElementById('shelter-list');
+  if (list) {
+    list.innerHTML = '';
+    entries.forEach(([id, s]) => {
+      const pct = s.capacity>0 ? ((s.capacity-s.available)/s.capacity)*100 : 0;
+      const color = shelterColor(s);
+      const badgeClass = s.status!=='open'?'badge-full':s.available===0?'badge-full':s.available<s.capacity*0.3?'badge-warn':'badge-open';
+      const badgeText  = s.status!=='open'?'CLOSED':s.available===0?'FULL':'OPEN';
+      const cardMod    = s.status!=='open'||s.available===0?'sc-full':pct>70?'sc-warn':'';
+      const card = document.createElement('div');
+      card.className = `shelter-card ${cardMod}`;
+      card.id = `sc-${id}`;
+      card.innerHTML = `
+        <div class="shelter-name">${s.name}</div>
+        <div class="shelter-meta">
+          <div class="ripple-wrap">
+            <div class="ripple-dot ${s.status!=='open'||s.available===0?'danger':''}"></div>
+            <div class="ripple-ring ${s.status!=='open'||s.available===0?'danger':''}"></div>
+          </div>
+          <span class="shelter-badge ${badgeClass}">${badgeText}</span>
+          <span class="shelter-capacity">${s.available}/${s.capacity}</span>
+        </div>
+        <div class="capacity-bar"><div class="capacity-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="sc-occupants">${s.current_count||0} persons inside</div>`;
+      card.onclick = () => focusShelter(id, s);
+      list.appendChild(card);
+    });
+  }
+
+  // Map markers
+  entries.forEach(([id, s]) => upsertShelterMarker(id, s));
+
+  // Capacity breakdown (right panel)
+  const breakdown = document.getElementById('capacity-breakdown');
+  if (breakdown) {
+    breakdown.innerHTML = entries.map(([id,s]) => {
+      const pct = s.capacity>0?((s.capacity-s.available)/s.capacity)*100:0;
+      const c = shelterColor(s);
+      const name = s.name.split('-')[0].split(',')[0].trim();
+      return `<div class="cap-bar-wrap">
+        <div class="cap-bar-label"><span style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</span><span style="font-family:var(--mono);color:${c};">${Math.round(pct)}%</span></div>
+        <div class="meter-track"><div class="meter-fill" style="width:${pct}%;background:${c};"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // Update banner shelter count
+  document.getElementById('bn-shelters').textContent = entries.length;
+
+  // Nearest shelter if user location set
+  const nearest = findNearest();
+  if (nearest && document.getElementById('nearest-banner').classList.contains('show')) {
+    document.getElementById('nearest-name').textContent = nearest.shelter.name;
+    document.getElementById('nearest-dist').textContent = `~${nearest.distKm.toFixed(2)} km away`;
+  }
+}
+
+async function fetchAndRender() {
+  const badge = document.getElementById('sync-badge');
+  if (badge) { badge.textContent='SYNCING'; badge.className='sync-badge syncing'; }
+  try {
+    const res = await fetch(DB_URL + '/.json?_=' + Date.now());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    detectChanges(data, prevFirebaseData);
+    prevFirebaseData = data;
+    renderFlood(data.flood);
+    renderShelters(data.shelters || {});
+    if (!initDone) {
+      addEventLog('Firebase connected — live data loaded', '#10b981');
+      addEventLog(`${Object.keys(data.shelters||{}).length} shelters · Tirunelveli District`, '#06b6d4');
+      initDone = true;
+    }
+    if (badge) { badge.textContent='SYNCED'; badge.className='sync-badge'; }
+    const lu = document.getElementById('last-update');
+    if (lu) lu.textContent = new Date().toLocaleTimeString('en-IN',{hour12:false});
+  } catch (err) {
+    if (badge) { badge.textContent='ERROR'; badge.className='sync-badge'; badge.style.color='var(--danger)'; }
+    addEventLog(`Connection error: ${err.message}`, '#ef4444');
+    if (!initDone) loadDemoData();
+  }
+  startSyncBar();
+}
+
+function loadDemoData() {
+  const demo = {
+    flood:{ critical:false,float_status:true,flood_time_sec:999,rain:true,rise_rate:0,status:'FLOOD',water_level_cm:0 },
+    shelters:{
+      shelter1:{ available:48,capacity:50,current_count:2,lat:8.68679,lng:77.72612,name:'Government College of Engineering-Tirunelveli',status:'open' },
+      shelter2:{ available:36,capacity:50,current_count:14,lat:8.762334,lng:77.649161,name:'Manonmaniam Sundaranar University, Tirunelveli',status:'open' },
+      shelter3:{ available:50,capacity:50,current_count:0,lat:8.639959,lng:77.641024,name:'Psn College of Engineering and Technology Tirunelveli',status:'open' },
+      shelter4:{ available:50,capacity:50,current_count:0,lat:8.746477,lng:77.660603,name:'Rani Anna Government College for Womens Tirunelveli',status:'open' }
+    }
+  };
+  prevFirebaseData = demo;
+  renderFlood(demo.flood);
+  renderShelters(demo.shelters);
+  addEventLog('⚠ Using demo data — Firebase unavailable', '#f59e0b');
+  addEventLog('4 shelters loaded from local snapshot', '#8892a4');
+  initDone = true;
+  startSyncBar();
+}
+
+function startSyncBar() {
+  const fill = document.getElementById('sync-fill');
+  let pct = 100;
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => {
+    pct -= (100 / (REFRESH_MS / 1000));
+    if (pct <= 0) { pct = 100; fetchAndRender(); }
+    if (fill) fill.style.width = Math.max(0, pct) + '%';
+  }, 1000);
+}
+
+// ════════════════════════════════════════════════════ DISTRICT
+async function detectDistrict(lat, lng) {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=en`);
+    const data = await res.json();
+    const addr = data.address || {};
+    const county = (addr.county||addr.state_district||'').replace(/ District$/i,'').trim();
+    let matched = null;
+    for (const [name,info] of Object.entries(TN_DISTRICTS)) {
+      if (county.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(county.toLowerCase())) { matched={name,info}; break; }
+    }
+    if (!matched) matched = closestDistrict(lat,lng);
+    return matched;
+  } catch { return closestDistrict(lat,lng); }
+}
+function closestDistrict(lat,lng) {
+  let minD=Infinity,matched=null;
+  for (const [name,info] of Object.entries(TN_DISTRICTS)) {
+    const d=haversine(lat,lng,info.lat,info.lng);
+    if(d<minD){minD=d;matched={name,info};}
+  }
+  return matched;
+}
+function showDistrictInfo(districtName, districtInfo) {
+  currentDistrict = { name:districtName, info:districtInfo };
+  const risk = FLOOD_RISK_LABELS[districtInfo.flood_risk]||FLOOD_RISK_LABELS['medium'];
+  document.getElementById('header-district-sub').textContent = districtName.toUpperCase() + ' DISTRICT';
+  document.getElementById('district-section').style.display = 'block';
+  document.getElementById('dc-name-en').textContent = districtName + ' District';
+  document.getElementById('dc-name-ta').textContent = districtInfo.ta + ' மாவட்டம்';
+  document.getElementById('dc-grid').innerHTML = `
+    <div class="district-info-item"><span>${districtInfo.pop}</span>Population</div>
+    <div class="district-info-item"><span>${districtInfo.area}</span>Area</div>
+    <div class="district-info-item"><span>${districtInfo.taluks}</span>Taluks</div>
+    <div class="district-info-item"><span style="color:${risk.color};font-size:10px;">${risk.en}</span>Flood Risk</div>
+    <div class="district-info-item" style="grid-column:1/-1;"><span style="font-size:10px;color:var(--text2);">${(districtInfo.rivers||[]).join(', ')}</span>Major Rivers</div>`;
+  document.getElementById('district-banner').classList.add('show');
+  document.getElementById('banner-district-en').textContent = districtName + ' District';
+  document.getElementById('banner-district-ta').textContent = districtInfo.ta + ' மாவட்டம்';
+  document.getElementById('bn-pop').textContent = districtInfo.pop;
+  document.getElementById('bn-area').textContent = districtInfo.area;
+  document.getElementById('bn-taluks').textContent = districtInfo.taluks;
+  document.getElementById('district-weather-info').innerHTML = `
+    <span style="width:7px;height:7px;border-radius:50%;background:${risk.color};display:inline-block;"></span>
+    <span>Flood Risk: <strong style="color:${risk.color}">${risk.en}</strong></span>
+    &nbsp;·&nbsp; 📞 ${districtInfo.collector}`;
+  document.getElementById('contact-collector-name').textContent = districtName + ' Collector';
+  document.getElementById('contact-collector-phone').textContent = districtInfo.collector;
+  mapInstance.setView([districtInfo.lat, districtInfo.lng], 11);
+  addEventLog(`District set: <b>${districtName}</b> · Flood risk: <b style="color:${risk.color}">${risk.en}</b>`, risk.color);
+}
+
+// ════════════════════════════════════════════════════ GEOLOCATION
+function haversine(lat1,lon1,lat2,lon2) {
+  const R=6371,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function findNearest() {
+  if (!userLocation) return null;
+  let best=null,bestD=Infinity;
+  Object.entries(sheltersData).forEach(([id,s])=>{
+    const d=haversine(userLocation.lat,userLocation.lng,s.lat,s.lng);
+    if(d<bestD){bestD=d;best={id,shelter:s,distKm:d};}
+  });
+  return best;
+}
+function locateUser() {
+  addBotMsg('🔍 Getting your location...');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    userLocation = { lat:pos.coords.latitude, lng:pos.coords.longitude };
+    if (userMarker) mapInstance.removeLayer(userMarker);
+    userMarker = L.marker([userLocation.lat,userLocation.lng],{icon:createUserIcon()}).addTo(mapInstance);
+    userMarker.bindPopup('<b>📍 You are here</b>').openPopup();
+    const dist = await detectDistrict(userLocation.lat, userLocation.lng);
+    if (dist) showDistrictInfo(dist.name, dist.info);
+    const nearest = findNearest();
+    if (nearest) {
+      document.getElementById('nearest-banner').classList.add('show');
+      document.getElementById('nearest-name').textContent = nearest.shelter.name;
+      document.getElementById('nearest-dist').textContent = `~${nearest.distKm.toFixed(2)} km away`;
+      addBotMsg(`📍 Located!${dist?` District: <b>${dist.name}</b>.`:''} Nearest shelter: <b>${nearest.shelter.name}</b> (~${nearest.distKm.toFixed(2)} km, <b>${nearest.shelter.available} beds</b>).`);
+      focusShelter(nearest.id, nearest.shelter);
+    }
+  }, () => { addBotMsg('⚠️ Location access denied. Enable location permissions or choose a district manually.'); });
+}
+
+// ════════════════════════════════════════════════════ AI CHATBOT
+function buildSystemPrompt() {
+  const shelterSummary = Object.values(sheltersData).map(s=>`• ${s.name}: ${s.available}/${s.capacity} beds, ${s.current_count||0} occupied, status: ${s.status}`).join('\n');
+  const floodSummary = floodData ? `Status: ${floodData.status}, Water: ${floodData.water_level_cm}cm, Rain: ${floodData.rain}, Critical: ${floodData.critical}, Rise rate: ${floodData.rise_rate}cm/hr` : 'No flood data.';
+  const districtInfo = currentDistrict ? `User district: ${currentDistrict.name} (${currentDistrict.info.ta}). Population: ${currentDistrict.info.pop}. Flood risk: ${currentDistrict.info.flood_risk}. Rivers: ${(currentDistrict.info.rivers||[]).join(', ')}. Collector: ${currentDistrict.info.collector}.` : 'District not detected.';
+  const nearestInfo = (() => { const n=findNearest(); return n?`Nearest shelter: ${n.shelter.name} (~${n.distKm.toFixed(2)} km), ${n.shelter.available} beds.`:'Location not set.'; })();
+  return `You are an AI emergency assistant for ShelterWatch Tamil Nadu — a real-time flood shelter monitoring system with live Firebase data.
+
+LIVE SHELTER DATA (refreshed every 5s):
+${shelterSummary}
+
+LIVE FLOOD DATA: ${floodSummary}
+DISTRICT: ${districtInfo}
+${nearestInfo}
+User: ${currentUser?currentUser.name+' ('+currentUser.role+')':'Unknown'}
+
+EMERGENCY NUMBERS: Flood Control: 1077, Fire: 101, Ambulance: 108, Police: 100.
+
+Be concise, helpful, urgent when needed. Use emojis for clarity. Always include emergency numbers for safety questions. Answer in English or Tamil based on user preference.`;
+}
+async function callClaudeAPI(msg) {
+  chatHistory.push({role:'user',content:msg});
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system:buildSystemPrompt(), messages:chatHistory.slice(-10) })
+  });
+  if (!res.ok) throw new Error('API '+res.status);
+  const data = await res.json();
+  const reply = data.content?.[0]?.text || 'Sorry, could not respond.';
+  chatHistory.push({role:'assistant',content:reply});
+  return reply;
+}
+function handleChatKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage();} }
+async function sendChatMessage() {
+  if (isChatLoading) return;
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  addUserMsg(msg);
+  if (chatCollapsed) toggleChat();
+  isChatLoading = true;
+  document.getElementById('chat-send-btn').disabled = true;
+  const body = document.getElementById('chat-body');
+  const typingEl = document.createElement('div');
+  typingEl.className = 'typing msg-bot ai-thinking';
+  typingEl.innerHTML = '<span></span><span></span><span></span>';
+  body.appendChild(typingEl); body.scrollTop = body.scrollHeight;
+  try {
+    const reply = await callClaudeAPI(msg);
+    typingEl.remove(); addBotMsgInstant(reply);
+  } catch {
+    typingEl.remove(); addBotMsgInstant('⚠️ AI temporarily unavailable. Call 1077 for flood emergencies.');
+  } finally {
+    isChatLoading = false;
+    document.getElementById('chat-send-btn').disabled = false;
+    document.getElementById('chat-input').focus();
+  }
+}
+function toggleChat() {
+  chatCollapsed = !chatCollapsed;
+  document.getElementById('chat-panel').classList.toggle('collapsed', chatCollapsed);
+  document.getElementById('chat-toggle-icon').textContent = chatCollapsed?'▲':'▼';
+}
+function addBotMsgInstant(html) {
+  const body = document.getElementById('chat-body');
+  const msg = document.createElement('div');
+  msg.className='chat-msg msg-bot'; msg.innerHTML=html;
+  body.appendChild(msg); body.scrollTop=body.scrollHeight;
+}
+function addBotMsg(html) {
+  const body = document.getElementById('chat-body');
+  const t = document.createElement('div');
+  t.className='typing msg-bot'; t.innerHTML='<span></span><span></span><span></span>';
+  body.appendChild(t); body.scrollTop=body.scrollHeight;
+  setTimeout(()=>{ if(t.parentNode)t.remove(); addBotMsgInstant(html); }, 600);
+}
+function addUserMsg(text) {
+  const body = document.getElementById('chat-body');
+  const msg = document.createElement('div');
+  msg.className='chat-msg msg-user'; msg.textContent=text;
+  body.appendChild(msg); body.scrollTop=body.scrollHeight;
+}
+function handleQuick(type) {
+  if (chatCollapsed) toggleChat();
+  const msgs = { location:'Find my location', nearest:'Where is the nearest shelter?', available:'Show all available beds with details', water:'What is the current flood and water status?', contact:'Give me all emergency contact numbers', district:'Tell me about my district and flood risk' };
+  addUserMsg(msgs[type]);
+  if (type==='location'||type==='nearest') { locateUser(); return; }
+  if (isChatLoading) return;
+  isChatLoading = true; document.getElementById('chat-send-btn').disabled = true;
+  const body = document.getElementById('chat-body');
+  const t = document.createElement('div'); t.className='typing msg-bot ai-thinking'; t.innerHTML='<span></span><span></span><span></span>';
+  body.appendChild(t); body.scrollTop=body.scrollHeight;
+  chatHistory.push({role:'user',content:msgs[type]});
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:buildSystemPrompt(),messages:chatHistory.slice(-10)})})
+  .then(r=>r.json()).then(data=>{
+    t.remove();
+    const reply=data.content?.[0]?.text||'Sorry.';
+    chatHistory.push({role:'assistant',content:reply}); addBotMsgInstant(reply);
+  }).catch(()=>{ t.remove(); addBotMsgInstant(buildLocalFallback(type)); })
+  .finally(()=>{ isChatLoading=false; document.getElementById('chat-send-btn').disabled=false; });
+}
+function buildLocalFallback(type) {
+  if(type==='available'){
+    const s=Object.values(sheltersData); let msg='🛏 <b>Available Beds:</b><br><br>';
+    s.forEach(sh=>{msg+=`• ${sh.name.split('-')[0].trim()}: <b>${sh.available}/${sh.capacity}</b><br>`;});
+    return msg+`<br>Total: <b>${s.reduce((a,sh)=>a+sh.available,0)}</b> available`;
+  }
+  if(type==='water') return `💧 <b>Flood Status:</b> ${floodData.status||'—'}<br>Water: <b>${floodData.water_level_cm||0} cm</b><br>Rain: <b>${floodData.rain?'Yes':'No'}</b><br>Critical: <b>${floodData.critical?'YES':'No'}</b>`;
+  if(type==='contact'){const ph=currentDistrict?currentDistrict.info.collector:'1077';return `📞 Collector: <b>${ph}</b><br>🚨 Flood Control: <b>1077</b><br>🚒 Fire: <b>101</b><br>🚑 Ambulance: <b>108</b><br>👮 Police: <b>100</b>`;}
+  if(type==='district'){if(!currentDistrict)return '📍 Share your location first.';const{name,info}=currentDistrict;const r=FLOOD_RISK_LABELS[info.flood_risk];return `🗺 <b>${name} District</b><br>👥 ${info.pop}<br>📐 ${info.area}<br>🏛 ${info.taluks} taluks<br>🌊 ${(info.rivers||[]).join(', ')}<br>⚠️ <span style="color:${r.color}">${r.en}</span>`;}
+  return 'Information not available.';
+}
+
+// ════════════════════════════════════════════════════ LOGIN
+function selectRole(role) {
+  currentRole = role;
+  document.getElementById('role-public').classList.toggle('active', role==='public');
+  document.getElementById('role-admin').classList.toggle('active', role==='admin');
+  document.getElementById('public-fields').style.display = role==='public'?'block':'none';
+  document.getElementById('admin-fields').style.display  = role==='admin'?'block':'none';
+  const btn = document.getElementById('login-btn');
+  btn.className = 'login-btn' + (role==='admin'?' admin-login':'');
+  btn.textContent = role==='admin'?'🔐 Admin Login →':'Enter Dashboard →';
+  document.getElementById('login-error').classList.remove('show');
+}
+function requestLoginLocation() {
+  const btnText=document.getElementById('loc-btn-text'), statusIcon=document.getElementById('loc-status-icon'), resultEl=document.getElementById('loc-result'), btn=document.getElementById('loc-btn');
+  btnText.textContent='Requesting location...'; statusIcon.textContent='⏳'; btn.style.borderColor='var(--accent)';
+  navigator.geolocation.getCurrentPosition(
+    async pos => {
+      loginLocation = { lat:pos.coords.latitude, lng:pos.coords.longitude };
+      statusIcon.textContent='✅'; btn.style.borderColor='var(--success)'; btn.style.color='var(--success)';
+      const dist = await detectDistrict(loginLocation.lat, loginLocation.lng);
+      btnText.textContent = dist ? dist.name+' District detected ✓' : 'Location captured ✓';
+      resultEl.textContent = dist ? `📍 ${dist.name} (${dist.info.ta}) — ${loginLocation.lat.toFixed(4)}, ${loginLocation.lng.toFixed(4)}` : `📍 ${loginLocation.lat.toFixed(4)}, ${loginLocation.lng.toFixed(4)}`;
+      resultEl.style.color='var(--success)'; resultEl.style.display='block';
+    },
+    () => {
+      btnText.textContent='Location denied — set it inside the dashboard'; statusIcon.textContent='⚠️';
+      btn.style.borderColor='var(--warning)'; btn.style.color='var(--warning)';
+      resultEl.textContent='Access denied. Set your district inside the dashboard.'; resultEl.style.color='var(--text3)'; resultEl.style.display='block';
+    }
+  );
+}
+function doLogin() {
+  const errEl = document.getElementById('login-error');
+  errEl.classList.remove('show');
+  if (currentRole==='public') {
+    const name=document.getElementById('pub-name').value.trim(), phone=document.getElementById('pub-phone').value.trim();
+    if(!name){errEl.textContent='⚠ Please enter your name.';errEl.classList.add('show');return;}
+    if(!phone){errEl.textContent='⚠ Please enter your mobile number.';errEl.classList.add('show');return;}
+    currentUser={role:'public',name,phone}; enterApp();
+  } else {
+    const user=document.getElementById('adm-user').value.trim(), pass=document.getElementById('adm-pass').value;
+    if(!user){errEl.textContent='⚠ Please enter username.';errEl.classList.add('show');return;}
+    if(!pass){errEl.textContent='⚠ Please enter password.';errEl.classList.add('show');return;}
+    if(user==='admin'&&pass==='shelter2024'){currentUser={role:'admin',name:'Admin Officer'};isAuthenticated=true;enterApp();}
+    else{errEl.textContent='⚠ Invalid credentials. Use admin / shelter2024';errEl.classList.add('show');document.getElementById('adm-pass').value='';}
+  }
+}
+function enterApp() {
+  document.getElementById('login-page').classList.add('hidden');
+  const app = document.getElementById('main-app');
+  app.style.display='flex';
+  const dot=document.getElementById('user-role-dot'), label=document.getElementById('user-badge-label');
+  if(currentUser.role==='admin'){
+    dot.style.background='var(--danger)'; label.textContent='🔐 '+currentUser.name;
+    document.getElementById('admin-alert-btn').style.display='flex';
+    document.getElementById('auth-gate').style.display='none';
+    document.getElementById('composer').classList.add('show');
+  } else {
+    dot.style.background='var(--success)'; label.textContent='👤 '+currentUser.name;
+    document.getElementById('admin-alert-btn').style.display='none';
+  }
+  setTimeout(()=>{ mapInstance?.invalidateSize(); }, 150);
+  document.getElementById('init-time').textContent = ts();
+  // Apply login location
+  if (loginLocation) {
+    setTimeout(async () => {
+      userLocation={lat:loginLocation.lat,lng:loginLocation.lng};
+      if(userMarker)mapInstance.removeLayer(userMarker);
+      userMarker=L.marker([userLocation.lat,userLocation.lng],{icon:createUserIcon()}).addTo(mapInstance).bindPopup('<b>📍 You are here</b>').openPopup();
+      let dist=null;
+      if(loginLocation.isDistrict&&loginLocation.districtName){const info=TN_DISTRICTS[loginLocation.districtName];if(info){dist={name:loginLocation.districtName,info};showDistrictInfo(dist.name,dist.info);}}
+      else{dist=await detectDistrict(userLocation.lat,userLocation.lng);if(dist)showDistrictInfo(dist.name,dist.info);}
+      const nearest=findNearest();
+      if(nearest){document.getElementById('nearest-banner').classList.add('show');document.getElementById('nearest-name').textContent=nearest.shelter.name;document.getElementById('nearest-dist').textContent=`~${nearest.distKm.toFixed(2)} km away`;focusShelter(nearest.id,nearest.shelter);}
+      const greeting=currentUser.role==='admin'
+        ?`🔐 Welcome, <b>${currentUser.name}</b>.${dist?` District: <b>${dist.name}</b>.`:''} Use <b>📡 BROADCAST</b> to send alerts.`
+        :`👋 Welcome, <b>${currentUser.name}</b>!${dist?` District: <b>${dist.name}</b>.`:''}${nearest?` Nearest shelter: <b>${nearest.shelter.name}</b> (~${nearest.distKm.toFixed(2)} km).`:''}<br>Ask me anything with live data!`;
+      setTimeout(()=>addBotMsgInstant(greeting), 200);
+    }, 300);
+  } else {
+    setTimeout(()=>{
+      const greeting=currentUser.role==='admin'
+        ?`🔐 Welcome, <b>${currentUser.name}</b>. Use <b>📡 BROADCAST</b> to send emergency SMS.`
+        :`👋 Welcome, <b>${currentUser.name}</b>! I have live Firebase data. Tap GPS or ask me anything!`;
+      addBotMsgInstant(greeting);
+    }, 400);
+  }
+  // Start fetching
+  fetchAndRender();
+  setInterval(fetchAndRender, REFRESH_MS);
+}
+function doLogout() {
+  if(!confirm('Log out of ShelterWatch?'))return;
+  currentUser=null;isAuthenticated=false;currentRole='public';loginLocation=null;loginSelectedDistrict=null;currentDistrict=null;chatHistory=[];logEntries=[];initDone=false;clearInterval(refreshTimer);
+  if(userMarker){mapInstance.removeLayer(userMarker);userMarker=null;}
+  userLocation=null;
+  document.getElementById('nearest-banner').classList.remove('show');
+  document.getElementById('district-banner').classList.remove('show');
+  document.getElementById('district-section').style.display='none';
+  document.getElementById('critical-strip').classList.remove('show');
+  selectRole('public');
+  ['pub-name','pub-phone','adm-user','adm-pass'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('login-error').classList.remove('show');
+  document.getElementById('loc-btn-text').textContent='Allow location — finds nearest shelter & district';
+  document.getElementById('loc-status-icon').textContent='';
+  document.getElementById('loc-result').style.display='none';
+  document.getElementById('loc-btn').style.cssText='';
+  document.getElementById('login-district-search').value='';
+  document.getElementById('login-selected-district').style.display='none';
+  switchLoginLocMode('auto');
+  document.getElementById('auth-gate').style.display='';
+  document.getElementById('composer').classList.remove('show');
+  document.getElementById('main-app').style.display='none';
+  document.getElementById('login-page').classList.remove('hidden');
+  document.getElementById('chat-body').innerHTML='<div class="chat-msg msg-bot">👋 Hello! I\'m your <strong>AI-powered</strong> shelter assistant with live Firebase data. Ask me anything!</div>';
+  // Reset right panel
+  document.getElementById('event-log').innerHTML='<div class="log-entry"><div class="log-dot" style="background:var(--accent2)"></div><div><div class="log-msg">System initializing...</div><div class="log-time">--:--</div></div></div>';
+  setLang('en');
+}
+
+// ════════════════════════════════════════════════════ LOGIN DISTRICT PICKER
+function switchLoginLocMode(mode) {
+  document.getElementById('login-loc-auto').style.display   = mode==='auto'?'block':'none';
+  document.getElementById('login-loc-manual').style.display = mode==='manual'?'block':'none';
+  document.getElementById('login-loc-auto-tab').classList.toggle('active', mode==='auto');
+  document.getElementById('login-loc-manual-tab').classList.toggle('active', mode==='manual');
+  if(mode==='manual') renderLoginDistrictGrid('');
+}
+function renderLoginDistrictGrid(filter) {
+  const grid=document.getElementById('login-district-grid'), fl=filter.toLowerCase().trim();
+  grid.innerHTML='';
+  Object.entries(TN_DISTRICTS).filter(([n,i])=>!fl||n.toLowerCase().includes(fl)||i.ta.includes(fl)).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,info])=>{
+    const risk=FLOOD_RISK_LABELS[info.flood_risk], pill=document.createElement('div');
+    pill.className='district-pill'+(loginSelectedDistrict===name?' selected':'');
+    pill.innerHTML=`<div class="district-pill-en">${name}</div><div class="district-pill-ta">${info.ta}</div><div class="district-pill-risk" style="color:${risk.color}">${risk.en}</div>`;
+    pill.onclick=()=>selectLoginDistrict(name,info);
+    grid.appendChild(pill);
+  });
+}
+function filterLoginDistricts(val){renderLoginDistrictGrid(val);}
+function selectLoginDistrict(name,info){
+  loginSelectedDistrict=name;
+  loginLocation={lat:info.lat,lng:info.lng,isDistrict:true,districtName:name};
+  renderLoginDistrictGrid(document.getElementById('login-district-search').value);
+  const el=document.getElementById('login-selected-district');
+  el.textContent=`✅ ${name} (${info.ta}) selected`; el.style.display='block';
+}
+
+// ════════════════════════════════════════════════════ CHANGE LOCATION MODAL
+function openChangeLocModal(){document.getElementById('loc-change-overlay').style.display='flex';switchLocTab('gps');}
+function closeChangeLocModal(){document.getElementById('loc-change-overlay').style.display='none';mapClickModeActive=false;}
+function handleLocOverlayClick(e){if(e.target===document.getElementById('loc-change-overlay'))closeChangeLocModal();}
+function switchLocTab(tab){
+  ['gps','district','map'].forEach(t=>{
+    document.getElementById('cloc-pane-'+t).style.display=t===tab?'block':'none';
+    document.getElementById('cloc-tab-'+t).classList.toggle('active',t===tab);
+  });
+  if(tab==='district')renderClocDistrictGrid('');
+}
+function renderClocDistrictGrid(filter){
+  const grid=document.getElementById('cloc-district-grid'),fl=filter.toLowerCase().trim();
+  grid.innerHTML='';
+  Object.entries(TN_DISTRICTS).filter(([n,i])=>!fl||n.toLowerCase().includes(fl)||i.ta.includes(fl)).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,info])=>{
+    const risk=FLOOD_RISK_LABELS[info.flood_risk],pill=document.createElement('div');
+    pill.style.cssText=`padding:8px 10px;border-radius:var(--radius-sm);border:1px solid ${clocSelectedDistrict===name?'var(--accent2)':'var(--border)'};background:${clocSelectedDistrict===name?'rgba(6,182,212,0.15)':'var(--surface2)'};cursor:pointer;transition:all 0.15s;margin-bottom:5px;`;
+    pill.innerHTML=`<div style="font-size:11px;font-weight:600;color:var(--text)">${name}</div><div style="font-size:10px;color:var(--text3);font-family:'Noto Sans Tamil',sans-serif;">${info.ta}</div><div style="font-size:9px;font-family:var(--mono);color:${risk.color};margin-top:2px;">${risk.en}</div>`;
+    pill.onclick=()=>selectClocDistrict(name,info);
+    grid.appendChild(pill);
+  });
+}
+function filterClocDistricts(val){renderClocDistrictGrid(val);}
+function selectClocDistrict(name,info){
+  clocSelectedDistrict=name;
+  renderClocDistrictGrid(document.getElementById('cloc-district-search').value);
+  document.getElementById('cloc-selected-name').textContent=name+' District';
+  document.getElementById('cloc-selected-ta').textContent=info.ta+' மாவட்டம்';
+  document.getElementById('cloc-selected-display').style.display='block';
+  const btn=document.getElementById('cloc-apply-district-btn');
+  btn.disabled=false;btn.style.opacity='1';
+}
+function applyClocDistrict(){
+  if(!clocSelectedDistrict)return;
+  const info=TN_DISTRICTS[clocSelectedDistrict];
+  userLocation={lat:info.lat,lng:info.lng};
+  if(userMarker)mapInstance.removeLayer(userMarker);
+  userMarker=L.marker([info.lat,info.lng],{icon:createUserIcon()}).addTo(mapInstance).bindPopup(`<b>📍 ${clocSelectedDistrict} District</b>`).openPopup();
+  showDistrictInfo(clocSelectedDistrict,info);
+  const nearest=findNearest();
+  if(nearest){document.getElementById('nearest-banner').classList.add('show');document.getElementById('nearest-name').textContent=nearest.shelter.name;document.getElementById('nearest-dist').textContent=`~${nearest.distKm.toFixed(2)} km away`;}
+  addBotMsg(`🗺 Location changed to <b>${clocSelectedDistrict} District</b>.${nearest?` Nearest: <b>${nearest.shelter.name}</b>`:''}`);
+  closeChangeLocModal();
+}
+function requestGpsAndApply(){
+  const btn=document.getElementById('gps-apply-btn'),icon=document.getElementById('gps-apply-icon'),res=document.getElementById('gps-result-display');
+  btn.disabled=true;icon.textContent='⏳';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    userLocation={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    if(userMarker)mapInstance.removeLayer(userMarker);
+    userMarker=L.marker([userLocation.lat,userLocation.lng],{icon:createUserIcon()}).addTo(mapInstance).bindPopup('<b>📍 You are here</b>').openPopup();
+    mapInstance.setView([userLocation.lat,userLocation.lng],13);
+    const dist=await detectDistrict(userLocation.lat,userLocation.lng);
+    if(dist){showDistrictInfo(dist.name,dist.info);res.textContent=`✅ ${dist.name} — ${userLocation.lat.toFixed(4)}, ${userLocation.lng.toFixed(4)}`;res.style.display='block';}
+    const nearest=findNearest();
+    if(nearest){document.getElementById('nearest-banner').classList.add('show');document.getElementById('nearest-name').textContent=nearest.shelter.name;document.getElementById('nearest-dist').textContent=`~${nearest.distKm.toFixed(2)} km away`;}
+    addBotMsg(`📍 GPS location set!${dist?` District: <b>${dist.name}</b>`:''}`);
+    btn.disabled=false;icon.textContent='📡';
+    setTimeout(()=>closeChangeLocModal(),1000);
+  },()=>{btn.disabled=false;icon.textContent='⚠️';res.textContent='⚠️ GPS denied. Use district picker.';res.style.color='var(--warning)';res.style.display='block';});
+}
+function enableMapClickMode(){
+  mapClickModeActive=true;
+  document.getElementById('map-click-hint').style.display='block';
+  document.getElementById('map-click-enable-btn').textContent='✅ Active — click the map now!';
+  closeChangeLocModal();
+  mapInstance.once('click',async e=>{
+    if(!mapClickModeActive)return; mapClickModeActive=false;
+    userLocation={lat:e.latlng.lat,lng:e.latlng.lng};
+    if(userMarker)mapInstance.removeLayer(userMarker);
+    userMarker=L.marker([userLocation.lat,userLocation.lng],{icon:createUserIcon()}).addTo(mapInstance).bindPopup('<b>📍 You are here</b>').openPopup();
+    const dist=await detectDistrict(userLocation.lat,userLocation.lng);
+    if(dist)showDistrictInfo(dist.name,dist.info);
+    const nearest=findNearest();
+    if(nearest){document.getElementById('nearest-banner').classList.add('show');document.getElementById('nearest-name').textContent=nearest.shelter.name;document.getElementById('nearest-dist').textContent=`~${nearest.distKm.toFixed(2)} km away`;}
+    addBotMsg(`📌 Location pinned!${dist?` District: <b>${dist.name}</b>`:''}`);
+  });
+}
+
+// ════════════════════════════════════════════════════ ALERT PANEL
+const TEMPLATES={evac:'URGENT EVACUATION ORDER: Immediate evacuation required in low-lying areas. Proceed to nearest shelter immediately. Bring documents, medicines & 3 days supplies. Call 1077.',shelter_open:'SHELTER UPDATE: New shelter opened. Capacity: 200 beds. Food & medical aid available. Call 1077 for transport.',water_danger:'FLOOD WARNING: Water levels at DANGER level. Residents near river banks must evacuate immediately. Do not cross flooded roads.',relief:'RELIEF UPDATE: Relief teams being deployed. Helicopters will airlift stranded residents. Signal with bright cloth if you need rescue.',allclear:'ALL CLEAR: Water levels receded to safe levels. Residents may return home after consulting local authorities.'};
+function openAlertPanel(){document.getElementById('alert-overlay').classList.add('open');}
+function closeAlertPanel(){document.getElementById('alert-overlay').classList.remove('open');}
+function handleOverlayClick(e){if(e.target===document.getElementById('alert-overlay'))closeAlertPanel();}
+function doAuth(){
+  const u=document.getElementById('auth-user').value.trim(),p=document.getElementById('auth-pass').value;
+  if(u==='admin'&&p==='shelter2024'){isAuthenticated=true;document.getElementById('auth-gate').style.display='none';document.getElementById('composer').classList.add('show');applyTemplate('evac');selectType('evacuation');}
+  else{document.getElementById('auth-error').classList.add('show');document.getElementById('auth-pass').value='';}
+}
+function selectType(type){
+  selectedType=type;
+  document.querySelectorAll('.alert-type-btn').forEach(b=>b.classList.remove('selected','type-danger','type-warning'));
+  const btn=document.getElementById('type-'+type);
+  btn.classList.add('selected');
+  if(type==='evacuation')btn.classList.add('type-danger');
+  if(type==='flood'||type==='road')btn.classList.add('type-warning');
+  updatePreview();
+}
+function toggleChip(id){
+  const chip=document.getElementById('chip-'+id);
+  if(checkedChips.has(id)){checkedChips.delete(id);chip.classList.remove('checked');chip.querySelector('.recipient-check').textContent='';}
+  else{checkedChips.add(id);chip.classList.add('checked');chip.querySelector('.recipient-check').textContent='✓';}
+  let total=0;checkedChips.forEach(id=>{total+=RECIPIENT_COUNTS[id]||0;});
+  document.getElementById('recipient-total').textContent=`Total: ${total.toLocaleString()} recipients`;
+}
+function applyTemplate(key){document.getElementById('msg-body').value=TEMPLATES[key];updateCharCount();const tm={evac:'evacuation',shelter_open:'shelter',water_danger:'flood',relief:'relief',allclear:'allclear'};if(tm[key])selectType(tm[key]);}
+function updateCharCount(){const len=document.getElementById('msg-body').value.length,el=document.getElementById('char-count');el.textContent=`${len} / 320`;el.classList.toggle('warn',len>160&&len<=280);el.classList.toggle('over',len>280);updatePreview();}
+function updatePreview(){
+  const msg=document.getElementById('msg-body').value.trim();
+  const tl={evacuation:'🚨 EVACUATION',flood:'🌊 FLOOD WARNING',shelter:'🏠 SHELTER',relief:'🚁 RELIEF OPS',road:'🚧 ROAD CLOSURE',allclear:'✅ ALL CLEAR'};
+  const dl=currentDistrict?currentDistrict.name.toUpperCase():'TN';
+  document.getElementById('sms-preview').textContent=msg?`[${dl} - ${tl[selectedType]}]\n\n${msg}\n\n— District Control Room\nHelpline: 1077`:`[TN DISTRICT]\n\nType your message above.`;
+}
+function sendAlert(){
+  const msg=document.getElementById('msg-body').value.trim();
+  if(!msg){alert('Please type a message.');return;}if(checkedChips.size===0){alert('Select at least one recipient group.');return;}
+  const btn=document.getElementById('send-btn'),btnTxt=document.getElementById('send-btn-txt');
+  btn.disabled=true;btnTxt.textContent='⏳ Sending...';
+  let total=0;checkedChips.forEach(id=>{total+=RECIPIENT_COUNTS[id]||0;});
+  setTimeout(()=>{
+    const success=Math.random()>0.08;btn.disabled=false;btnTxt.textContent='📡 Send Broadcast Alert';
+    const now=new Date(),timeStr=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    const tl={evacuation:'Evacuation',flood:'Flood Warning',shelter:'Shelter Update',relief:'Relief Ops',road:'Road Closure',allclear:'All Clear'};
+    alertLogEntries.unshift({time:timeStr,type:tl[selectedType]||selectedType,msg:msg.substring(0,55)+(msg.length>55?'…':''),recipients:total,success});
+    renderBroadcastLog();
+    if(success){document.getElementById('msg-body').value='';updateCharCount();addBotMsg(`📡 <b>Alert Sent!</b> ${tl[selectedType]} to <b>${total.toLocaleString()} recipients</b> at ${timeStr}.`);}
+    else{addBotMsg('⚠️ <b>Broadcast partially failed.</b> Check log.');}
+  },1800);
+}
+function renderBroadcastLog(){
+  const log=document.getElementById('alert-log');
+  if(!alertLogEntries.length){log.innerHTML='<div style="font-size:11px;color:var(--text3);text-align:center;padding:10px 0;">No alerts sent this session.</div>';return;}
+  log.innerHTML=alertLogEntries.map(e=>`<div class="log-item"><div class="log-dot" style="background:${e.success?'var(--success)':'var(--danger)'}"></div><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:7px;margin-bottom:2px"><span style="font-size:11px;font-weight:600;color:var(--text)">${e.type}</span><span class="${e.success?'log-status-sent':'log-status-fail'}">${e.success?'✓ SENT':'✗ FAILED'}</span></div><div style="color:var(--text2);font-size:11px;line-height:1.4;">${e.msg}</div><div style="font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:2px;">${e.time} · ${e.recipients.toLocaleString()} recipients</div></div></div>`).join('');
+}
+
+// ════════════════════════════════════════════════════ KEYBOARD
+document.getElementById('adm-pass')?.addEventListener('keydown', e=>{ if(e.key==='Enter')doLogin(); });
+document.getElementById('pub-phone')?.addEventListener('keydown', e=>{ if(e.key==='Enter')doLogin(); });
+document.getElementById('pub-name')?.addEventListener('keydown', e=>{ if(e.key==='Enter')doLogin(); });
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){ closeAlertPanel(); closeChangeLocModal(); }
+  if(e.key==='Enter'&&document.getElementById('alert-overlay').classList.contains('open')&&!isAuthenticated) doAuth();
+});
+
+// ════════════════════════════════════════════════════ INIT
+initMap();
+// Render event log init time
+document.getElementById('init-time').textContent = ts();
+</script>
+</body>
+</html>
